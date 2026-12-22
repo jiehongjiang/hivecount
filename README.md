@@ -1,5 +1,7 @@
 # 蜂巢记账 · 爱车油耗版
 
+> 在线预览：<https://jiehongjiang.github.io/hivecount/>
+
 本地优先（local-first）的个人记账 Web App，功能结构参考 **蜜蜂记账 BeeCount**，并按 **爱车记油耗** 的思路加了完整的用车 / 油耗模块。
 零依赖、零构建、零后端：一个 `index.html` 就是整个应用，数据默认只存在你自己设备的 IndexedDB 里。
 

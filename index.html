@@ -206,11 +206,23 @@ function idb(mode,fn){return new Promise(res=>{
   rq.onerror=()=>res(null);
   rq.onsuccess=()=>{const db=rq.result;try{const tx=db.transaction(STORE,mode);const st=tx.objectStore(STORE);const r=mode==='readwrite'?fn(st):fn(st);r.onsuccess=()=>res(r.result);}catch(e){res(null)}};
 })}
+function parseRaw(v){
+  if(v==null)return null;
+  if(typeof v==='string'){try{return JSON.parse(v)}catch(e){return null}}
+  return typeof v==='object'?v:null;
+}
 async function load(){
-  let raw=await idb('readonly',st=>st.get(KEY));
-  if(raw==null){raw=LS.get(KEY);raw=raw?JSON.parse(raw):null}
-  if(raw&&raw.version){state=Object.assign(blank(),raw);state.settings=Object.assign(blank().settings,raw.settings||{})}
-  return !!raw;
+  // IndexedDB 里存的是 JSON 字符串，必须解析；两条存储路径都要校验结构，
+  // 否则会把「读不到」误判成「已加载空账本」，刷新后数据看似丢失
+  let raw=parseRaw(await idb('readonly',st=>st.get(KEY)));
+  if(raw==null)raw=parseRaw(LS.get(KEY));
+  if(raw&&raw.version&&Array.isArray(raw.transactions)&&Array.isArray(raw.accounts)){
+    const base=blank();
+    state=Object.assign(base,raw);
+    state.settings=Object.assign(base.settings,raw.settings||{});
+    return true;
+  }
+  return false;
 }
 let saveT=null;
 function save(){
