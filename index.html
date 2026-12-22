@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>蜂巢记账 · 爱车油耗版</title>
+<meta name="description" content="本地优先的个人记账 + 油耗记录应用，数据存在你自己的设备上。">
+<meta name="theme-color" content="#f5a623">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --accent:#f5a623; --accent-2:#ffd479; --accent-soft:rgba(245,166,35,.14);
+  --bg:#f6f4ef; --card:#ffffff; --card-2:#faf8f4; --text:#1f1b16; --sub:#8b8479;
+  --line:#ece7de; --exp:#e5533d; --inc:#1f9d63; --tr:#4b7bec; --shadow:0 8px 26px rgba(31,27,22,.08);
+  --r:18px;
+}
+html[data-theme="dark"]{
+  --bg:#0d0c0a; --card:#181613; --card-2:#1f1c18; --text:#f3efe7; --sub:#948c7f;
+  --line:#2a2621; --accent-soft:rgba(245,166,35,.18); --shadow:0 8px 26px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{max-width:980px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 8px}
+.top h1{margin:0;font-size:21px;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+.top .sub{color:var(--sub);font-size:12.5px;margin-top:2px}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+main{flex:1;padding:4px 14px 120px}
+.tabbar{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;padding:6px 4px calc(env(safe-area-inset-bottom) + 6px);max-width:980px;margin:0 auto}
+@media(min-width:981px){.tabbar{left:50%;transform:translateX(-50%);right:auto;width:980px;border-radius:20px 20px 0 0;border:1px solid var(--line);border-bottom:0}}
+.tab{flex:1;background:none;border:0;padding:6px 0 4px;color:var(--sub);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.tab i{font-size:20px;font-style:normal;line-height:1;filter:saturate(.45);transition:.15s}
+.tab.on{color:var(--accent);font-weight:600}
+.tab.on i{filter:none;transform:translateY(-1px) scale(1.08)}
+.fab{width:52px;height:52px;border-radius:50%;background:linear-gradient(160deg,var(--accent-2),var(--accent));border:0;color:#3b2a05;font-size:26px;line-height:1;margin:0 -6px;box-shadow:0 6px 18px rgba(245,166,35,.45);cursor:pointer;transform:translateY(-12px)}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;margin:10px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.muted{color:var(--sub)}
+.small{font-size:12.5px}
+.big{font-size:26px;font-weight:700;letter-spacing:.5px}
+.pill{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.btn{background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:9px 13px;cursor:pointer}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:linear-gradient(160deg,var(--accent-2),var(--accent));border:0;color:#3b2a05;font-weight:700;width:100%;padding:13px;font-size:16px}
+.btn.danger{color:var(--exp)}
+.chip{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;background:var(--card);cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#3b2a05;font-weight:600}
+.scroller{display:flex;gap:7px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.scroller::-webkit-scrollbar{display:none}
+.label{font-size:12px;color:var(--sub);margin:12px 0 6px;font-weight:600;letter-spacing:.4px}
+.field{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:10px 2px}
+.field input,.field select,.field textarea{flex:1;border:0;background:none;outline:none;min-width:0;padding:2px 0;text-align:right}
+.field .k{color:var(--sub);font-size:13.5px;min-width:66px}
+.tx{display:flex;align-items:center;gap:11px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.tx:last-child{border:0}
+.tx .ic{width:38px;height:38px;border-radius:12px;background:var(--card-2);display:grid;place-items:center;font-size:18px;flex:0 0 auto}
+.tx .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.exp{color:var(--exp)} .inc{color:var(--inc)} .tr{color:var(--tr)}
+.dayhdr{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);padding:12px 2px 4px;position:sticky;top:0;background:var(--bg)}
+.empty{text-align:center;color:var(--sub);padding:34px 10px;font-size:13.5px}
+.bar{height:7px;border-radius:99px;background:var(--card-2);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent-2),var(--accent))}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center}
+.sheet .body{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 18px);max-height:88vh;overflow:auto;animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 6px;font-size:17px}
+kbd{background:var(--card-2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:inherit;font-size:12px}
+.toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:9px 16px;border-radius:99px;font-size:13.5px;z-index:99;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+.seg{display:flex;background:var(--card-2);border-radius:12px;padding:3px;gap:3px}
+.seg>button{flex:1;border:0;background:none;padding:8px 4px;border-radius:9px;color:var(--sub);cursor:pointer;font-size:13.5px}
+.seg>button.on{background:var(--card);color:var(--text);font-weight:700;box-shadow:0 1px 5px rgba(0,0,0,.09)}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
+.kp button{border:0;background:var(--card);border-radius:14px;padding:15px 0;font-size:19px;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
+.kp button.op{background:var(--card-2);color:var(--sub)}
+.kp button.go{background:linear-gradient(160deg,var(--accent-2),var(--accent));color:#3b2a05;font-weight:800}
+.catg{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.catg button{border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0;color:var(--sub);font-size:11.5px}
+.catg .ic{width:42px;height:42px;border-radius:14px;background:var(--card-2);display:grid;place-items:center;font-size:20px;transition:.15s}
+.catg button.on{color:var(--text);font-weight:700}
+.catg button.on .ic{background:var(--accent);transform:scale(1.06)}
+.hero{background:linear-gradient(150deg,var(--accent),#e08600);color:#fff;border-radius:22px;padding:16px;box-shadow:0 10px 26px rgba(224,134,0,.3)}
+html[data-theme="dark"] .hero{background:linear-gradient(150deg,#7a5410,#41300c);color:#f6e3bd}
+.hero .n{font-size:30px;font-weight:800;letter-spacing:.5px}
+.hero .lb{opacity:.85;font-size:12.5px}
+.hero3{display:flex;gap:8px;margin-top:12px;text-align:center}
+.hero3>div{flex:1;background:rgba(255,255,255,.14);border-radius:13px;padding:7px 4px}
+html[data-theme="dark"] .hero3>div{background:rgba(255,255,255,.07)}
+.hero3 b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.hero3 span{font-size:11px;opacity:.85}
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--sub);margin-top:8px}
+.legend i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px}
+.stat{background:var(--card-2);border-radius:14px;padding:11px 12px}
+.stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.stat span{font-size:11.5px;color:var(--sub)}
+.sw{position:relative;width:46px;height:27px;background:var(--card-2);border:1px solid var(--line);border-radius:99px;cursor:pointer;flex:0 0 auto;transition:.18s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.sw.on{background:var(--accent);border-color:var(--accent)}
+.sw.on::after{left:21px}
+.honey{position:fixed;inset:0;pointer-events:none;opacity:.045;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='96' viewBox='0 0 56 96'%3E%3Cpath d='M28 0l24 14v28L28 56 4 42V14z' fill='none' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M4 56l24 14v26' stroke='%23000' fill='none' stroke-width='2'/%3E%3C/svg%3E");z-index:0}
+main,header.top{position:relative;z-index:1}
+a{color:var(--accent)}
+.warn{background:rgba(229,83,61,.1);color:var(--exp);border-radius:12px;padding:9px 11px;font-size:12.5px}
+.okbox{background:rgba(31,157,99,.1);color:var(--inc);border-radius:12px;padding:9px 11px;font-size:12.5px}
+.tabwrap{display:flex;gap:6px;margin:10px 0 2px}
+</style>
+</head>
+<body>
+<div class="honey"></div>
+<div id="app">
+  <header class="top" id="top"></header>
+  <main id="view"></main>
+</div>
+<nav class="tabbar" id="tabs"></nav>
+<div id="sheets"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============ 工具 ============ */
+const $=s=>document.querySelector(s);
+const uid=p=>p+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return isNaN(n)?0:n};
+const round=(v,d=2)=>Math.round((num(v)+Number.EPSILON)*10**d)/10**d;
+const money=v=>(num(v)).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money0=v=>(Math.round(num(v))).toLocaleString('zh-CN');
+const dkey=d=>{const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+const mkey=d=>dkey(d).slice(0,7);
+const today=()=>dkey(new Date());
+const WD=['日','一','二','三','四','五','六'];
+const cnDate=k=>{const[,m,d]=k.split('-');return `${+m}月${+d}日 周${WD[new Date(k+'T00:00:00').getDay()]}`};
+const cnMonth=k=>`${k.slice(0,4)}年${+k.slice(5,7)}月`;
+const addDays=(k,n)=>{const x=new Date(k+'T00:00:00');x.setDate(x.getDate()+n);return dkey(x)};
+const mulberry32=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const sum=(arr,f=x=>+x)=>arr.reduce((s,x)=>s+f(x),0);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ============ 数据模型 ============ */
+const EXP_CATS=[
+  ['餐饮美食','🍜',[['早餐',9],['午餐',26],['晚餐',32],['咖啡饮品',15],['买菜',22],['外卖',18]]],
+  ['交通出行','🚌',[['公共交通',60],['打车',25],['共享单车',15]]],
+  ['养车用车','⛽',[['加油',40],['充电',20],['停车过路',20],['保养维修',8],['保险',4],['洗车美容',5],['配件改装',3]]],
+  ['购物消费','🛍️',[['日用百货',30],['服饰鞋包',18],['数码电器',12],['美妆个护',16]]],
+  ['居家物业','🏠',[['房租房贷',25],['水电燃气',25],['物业宽带',20],['家居维修',10]]],
+  ['休闲娱乐','🎮',[['电影演出',25],['运动健身',20],['旅游住宿',20],['游戏充值',20]]],
+  ['医疗健康','💊',[['门诊买药',50],['体检',15],['口腔',10]]],
+  ['学习教育','📚',[['书籍',40],['课程',30],['考试',15]]],
+  ['人情往来','🧧',[['红包礼金',40],['请客送礼',40]]],
+];
+const INC_CATS=[['工资薪资','💰'],['奖金提成','🏆'],['理财收益','📈'],['报销补贴','🧾'],['兼职副业','🛠️'],['其他收入','✨']];
+const CAR_TYPES=[['fuel','加油','⛽'],['charge','充电','🔌'],['service','保养','🔧'],['repair','维修','🛠️'],['parking','停车过路','🅿️'],['insurance','保险','🛡️'],['wash','洗车美容','🫧'],['other','其他用车','📦']];
+const carTypeMeta=t=>CAR_TYPES.find(x=>x[0]===t)||['other','其他','📦'];
+const CAR_CAT_MAP={fuel:'加油',charge:'充电',parking:'停车过路',service:'保养维修',repair:'保养维修',insurance:'保险',wash:'洗车美容',other:'配件改装'};
+
+function blank(){
+  const cat=[],cid={};
+  EXP_CATS.forEach(([p,ic,ch])=>{const pid=uid('c-');cid[p]=pid;cat.push({id:pid,name:p,icon:ic,type:'expense',parent:null,color:'#'+(0x8a4b00+cat.length*0x1b7300).toString(16).slice(0,6)});ch.forEach(([n,w])=>cat.push({id:uid('c-'),name:n,icon:'',type:'expense',parent:pid,weight:w}))});
+  INC_CATS.forEach(([p,ic])=>{const pid=uid('c-');cid[p]=pid;cat.push({id:pid,name:p,icon:ic,type:'income',parent:null})});
+  cat.push({id:uid('c-'),name:'转账',icon:'🔁',type:'transfer',parent:null});
+  return {
+    version:1, demoSeeded:false,
+    settings:{theme:'auto',currency:'¥',ledgerId:'l-life',defaultCar:null,defaultAccount:'a-bank',
+      webdav:{url:'',user:'',pass:'',file:'hivecount.json',lastPush:0,lastPull:0}},
+    ledgers:[{id:'l-life',name:'生活',icon:'🏡'},{id:'l-car',name:'爱车',icon:'🚗'},{id:'l-save',name:'储蓄投资',icon:'🏦'}],
+    accounts:[
+      {id:'a-cash',name:'现金',type:'cash',init:800,icon:'💵',ledgerId:'l-life'},
+      {id:'a-bank',name:'储蓄卡',type:'bank',init:26000,icon:'🏦',ledgerId:'l-life'},
+      {id:'a-credit',name:'信用卡',type:'credit',init:0,icon:'💳',ledgerId:'l-life'},
+      {id:'a-pay',name:'支付宝',type:'other',init:3200,icon:'🅰️',ledgerId:'l-life'},
+      {id:'a-car',name:'车主体账户',type:'bank',init:0,icon:'🚗',ledgerId:'l-car'},
+    ],
+    categories:cat, catIndex:cid,
+    tags:[{id:'t-need',name:'必要支出',color:'#4b7bec'},{id:'t-want',name:'可压缩',color:'#e5533d'},{id:'t-car',name:'用车',color:'#f5a623'}],
+    transactions:[], cars:[], fillups:[],
+    budgets:{total:8000,cat:{},period:'month'},
+  };
+}
+
+/* 存储兜底：localStorage 被禁用（隐私模式 / 沙箱 iframe）时退化为内存存储 */
+const MEM={};
+const LS={
+  get(k){try{const v=localStorage.getItem(k);return v==null?MEM[k]:v}catch(e){return MEM[k]}},
+  set(k,v){MEM[k]=v;try{localStorage.setItem(k,v)}catch(e){}}
+};
+let state=blank();
+const CI=()=>state.categories;
+const catById=id=>CI().find(c=>c.id===id);
+const catByName=(n,t)=>CI().find(c=>c.name===n&&(t?c.type===t:true));
+const catIcon=c=>{if(!c)return '🧾';if(c.icon)return c.icon;const p=c.parent&&catById(c.parent);return (p&&p.icon)||'🧾'};
+const accById=id=>state.accounts.find(a=>a.id===id);
+const carById=id=>state.cars.find(c=>c.id===id);
+
+/* ============ 存储：IndexedDB + localStorage 兜底 ============ */
+const DB='hivecount', STORE='kv', KEY='state';
+function idb(mode,fn){return new Promise(res=>{
+  if(!window.indexedDB) return res(null);
+  let rq;try{rq=indexedDB.open(DB,1)}catch(e){return res(null)}
+  rq.onupgradeneeded=()=>{rq.result.createObjectStore(STORE)};
+  rq.onerror=()=>res(null);
+  rq.onsuccess=()=>{const db=rq.result;try{const tx=db.transaction(STORE,mode);const st=tx.objectStore(STORE);const r=mode==='readwrite'?fn(st):fn(st);r.onsuccess=()=>res(r.result);}catch(e){res(null)}};
+})}
+async function load(){
+  let raw=await idb('readonly',st=>st.get(KEY));
+  if(raw==null){raw=LS.get(KEY);raw=raw?JSON.parse(raw):null}
+  if(raw&&raw.version){state=Object.assign(blank(),raw);state.settings=Object.assign(blank().settings,raw.settings||{})}
+  return !!raw;
+}
+let saveT=null;
+function save(){
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>{
+    const j=JSON.stringify(state);
+    LS.set(KEY,j);
+    idb('readwrite',st=>st.put(j,KEY));
+  },160);
+}
+
+/* ============ 计算 ============ */
+function ledgerTxs(){const L=state.settings.ledgerId;return state.transactions.filter(t=>!t.ledgerId||t.ledgerId===L)}
+function monthTxs(k,list){return (list||ledgerTxs()).filter(t=>t.date.slice(0,7)===k)}
+function totals(txs){
+  let ex=0,ic=0,tr=0;
+  txs.forEach(t=>{if(t.type==='expense')ex+=num(t.amount);else if(t.type==='income')ic+=num(t.amount);else tr+=num(t.amount)});
+  return{exp:round(ex),inc:round(ic),net:round(ic-ex),tr:round(tr)};
+}
+function balance(accId){
+  let b=num((accById(accId)||{}).init);
+  state.transactions.forEach(t=>{
+    if(t.accountId===accId){b+= t.type==='income'?num(t.amount): t.type==='expense'?-num(t.amount): -num(t.amount)}
+    if(t.type==='transfer'&&t.toAccountId===accId)b+=num(t.amount);
+  });
+  return round(b);
+}
+function childCats(pid){return CI().filter(c=>c.parent===pid)}
+function catWithKids(pid,type){const ids=[pid];childCats(pid).forEach(c=>ids.push(c.id));return ids}
+function expByCategory(txs){
+  const m={};
+  txs.filter(t=>t.type==='expense').forEach(t=>{
+    let c=catById(t.categoryId); if(!c)return;
+    const top=c.parent?catById(c.parent):c; if(!top)return;
+    m[top.id]=(m[top.id]||0)+num(t.amount);
+  });
+  return Object.entries(m).map(([id,v])=>({cat:catById(id),value:round(v)})).sort((a,b)=>b.value-a.value);
+}
+function months(n,from){
+  const base=from||mkey(new Date());const out=[];let[y,m]=base.split('-').map(Number);
+  for(let i=0;i<n;i++){out.unshift(`${y}-${String(m).padStart(2,'0')}`);m--;if(m<1){m=12;y--}}
+  return out;
+}
+
+/* ---- 油耗核心算法：满箱法 ---- */
+function carFillups(id){return state.fillups.filter(f=>f.carId===id).sort((a,b)=>a.date<b.date?-1:1)}
+function carStats(id){
+  const car=carById(id); if(!car)return null;
+  const all=carFillups(id);
+  const refuel=all.filter(f=>(f.type==='fuel'||f.type==='charge')&&f.full!==false&&num(f.qty)>0&&num(f.odometer)>0);
+  const legs=[];
+  for(let i=1;i<refuel.length;i++){
+    const a=refuel[i-1],b=refuel[i];
+    const dist=num(b.odometer)-num(a.odometer);
+    if(dist<=0)continue;
+    // 满箱法：本次加的量 ≈ 上一箱跑掉的全部
+    const used=num(b.qty)-(num(a.leftover)||0);
+    legs.push({a,b,dist:round(dist),per100:round(used/dist*100,2),cost:round(num(b.amount)/dist,3),unit:b.type==='charge'?'kWh':'L'});
+  }
+  const ev=car.kind==='ev';
+  const totCost=sum(all,f=>num(f.amount));
+  const totQty=sum(refuel,f=>num(f.qty));
+  const km=legs.length?sum(legs,l=>l.dist):0;
+  const avg=legs.length?round(sum(legs,l=>l.per100)/legs.length,2):0;
+  const weighted=km?round(sum(refuel.slice(1),f=>num(f.qty))/km*100,2):0;
+  const odo=Math.max(0,...all.map(f=>num(f.odometer)),num(car.mileage));
+  const odoStart=refuel.length?num(refuel[0].odometer):0;
+  const sinceCar=odo-odoStart;
+  return {
+    car, all, legs, ev,
+    unit:ev?'kWh':'L',
+    metric:ev?'电耗':'油耗',
+    last:legs.length?legs[legs.length-1]:null,
+    avg:weighted||avg, simpleAvg:avg,
+    totCost, totQty, km,
+    perKm:km?round(totCost/km,3):0,
+    costPer100:km?round(totCost/km*100,2):0,
+    odo, sinceCar:round(sinceCar),
+    rangePerTank:car.tank&&weighted?round(car.tank/weighted*100):0,
+    yearlyCost:(()=>{const y=new Date().getFullYear();const list=state.fillups.filter(f=>f.carId===id&&f.date.slice(0,4)==String(y));const d=list.length?sum(legs,l=>l.dist):0;return round(sum(list,f=>num(f.amount)))})(),
+  };
+}
+function monthlyCarCost(id){
+  const m={};
+  state.fillups.filter(f=>f.carId===id).forEach(f=>{const k=f.date.slice(0,7);m[k]=m[k]||{cost:0,dist:0,qty:0,per100:0};m[k].cost+=num(f.amount);m[k].qty+= (f.type==='fuel'||f.type==='charge')&&f.full!==false?num(f.qty):0});
+  const st=carStats(id); const legs=(st&&st.legs)||[];
+  legs.forEach(l=>{const k=l.b.date.slice(0,7);m[k]=m[k]||{cost:0,dist:0};m[k].dist+=l.dist;m[k].per100=l.per100});
+  return m;
+}
+function nextService(car,s){
+  if(!car||!car.serviceKm)return null;
+  const list=s?s.all:[];
+  const last=[...list].reverse().find(f=>f.type==='service'||f.type==='repair');
+  const baseOdo=last?num(last.odometer):num(car.firstServiceKm||0);
+  const baseDate=last?last.date:(car.purchaseDate||'');
+  const due=baseOdo+num(car.serviceKm);
+  return {last,lastDate:baseDate,due,left:round(due-(s?s.odo:0)),pct:clamp((due-(s?s.odo:0))/num(car.serviceKm)*100,0,100)};
+}
+
+/* ============ 图表（纯 SVG，零依赖） ============ */
+const PALETTE=['#f5a623','#e5533d','#4b7bec','#1f9d63','#9b59b6','#e67e22','#16a2b8','#d4699e','#7f8c8d','#c9a227'];
+function donut(items,total){
+  if(!items.length)return `<div class="empty">还没有支出数据</div>`;
+  const R=42,C=2*Math.PI*R;let off=0;
+  const segs=items.map((it,i)=>{
+    const frac=total?it.value/total:0;const len=frac*C;const c=it.color||PALETTE[i%PALETTE.length];
+    const s=`<circle cx="60" cy="60" r="${R}" fill="none" stroke="${c}" stroke-width="17" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"><title>${esc(it.name)} ${money(it.value)}</title></circle>`;
+    off+=len;return s;
+  }).join('');
+  return `<div class="row" style="gap:14px"><svg viewBox="0 0 120 120" style="width:120px;flex:0 0 auto">
+    <circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--card-2)" stroke-width="17"/>${segs}
+    <text x="60" y="56" text-anchor="middle" font-size="11" fill="var(--sub)">共支出</text>
+    <text x="60" y="72" text-anchor="middle" font-size="15" font-weight="700" fill="var(--text)">¥${money0(total)}</text></svg>
+    <div style="flex:1;min-width:0">${items.slice(0,6).map((it,i)=>`<div class="row between small" style="padding:3px 0"><span><i style="display:inline-block;width:8px;height:8px;border-radius:3px;background:${it.color||PALETTE[i%PALETTE.length]};margin-right:6px"></i>${esc(it.name)}</span><b>${total?Math.round(it.value/total*100):0}% · ¥${money0(it.value)}</b></div>`).join('')}</div></div>`;
+}
+function bars(data,opt={}){
+  if(!data.length)return `<div class="empty">暂无数据</div>`;
+  const W=300,H=opt.h||120,pad=16;const max=Math.max(1,...data.map(d=>Math.max(d.a||0,d.b||0)));
+  const bw=(W-pad*2)/data.length;
+  let g='';
+  data.forEach((d,i)=>{
+    const x=pad+i*bw;
+    if(opt.pair){
+      const ha=(d.a/max)*(H-26),hb=(d.b/max)*(H-26);
+      g+=`<rect x="${x+bw*.16}" y="${H-14-ha}" width="${bw*.3}" height="${Math.max(1,ha)}" rx="2.5" fill="var(--inc)"><title>${esc(d.k)} 收入 ¥${money0(d.a)}</title></rect>`;
+      g+=`<rect x="${x+bw*.52}" y="${H-14-hb}" width="${bw*.3}" height="${Math.max(1,hb)}" rx="2.5" fill="var(--accent)"><title>${esc(d.k)} 支出 ¥${money0(d.b)}</title></rect>`;
+    }else{
+      const h=(d.a/max)*(H-26);
+      g+=`<rect x="${x+bw*.2}" y="${H-16-h}" width="${bw*.6}" height="${Math.max(1,h)}" rx="3" fill="${d.color||'var(--accent)'}"><title>${esc(d.k)} ${d.suf||''} ${money0(d.a)}</title></rect>`;
+    }
+    if(i%opt.step===0)g+=`<text x="${x+bw/2}" y="${H-3}" font-size="7.5" fill="var(--sub)" text-anchor="middle">${esc(d.label)}</text>`;
+  });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+function lineChart(points,opt={}){
+  if(points.length<2)return `<div class="empty">${opt.empty||'至少需要 2 次加油记录才能算出趋势'}</div>`;
+  const W=300,H=opt.h||130,padL=30,padB=20,padT=12;
+  const ys=points.map(p=>p.y);let lo=Math.min(...ys),hi=Math.max(...ys);
+  if(lo===hi){lo-=1;hi+=1}
+  const pad=(hi-lo)*.18;lo-=pad;hi+=pad;
+  const X=i=>padL+i*(W-padL-8)/(points.length-1);
+  const Y=v=>padT+(H-padT-padB)*(1-(v-lo)/(hi-lo));
+  const path=points.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(p.y).toFixed(1)}`).join(' ');
+  const area=path+` L${X(points.length-1)} ${H-padB} L${X(0)} ${H-padB} Z`;
+  const grid=[0,.5,1].map(f=>{const v=lo+(hi-lo)*f;const y=Y(v);return `<line x1="${padL}" x2="${W-6}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width=".7"/><text x="2" y="${y+3}" font-size="7.5" fill="var(--sub)">${v.toFixed(1)}</text>`}).join('');
+  const dots=points.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.y)}" r="2.6" fill="var(--accent)" stroke="var(--card)" stroke-width="1.2"><title>${esc(p.label)} ${p.y} ${opt.unit||''}</title></circle>`).join('');
+  const lab=points.map((p,i)=>i%(opt.step||1)===0?`<text x="${X(i)}" y="${H-6}" font-size="7" fill="var(--sub)" text-anchor="middle">${esc(p.label)}</text>`:'').join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${grid}<path d="${area}" fill="${opt.fill||'rgba(245,166,35,.18)'}"/><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>${dots}${lab}</svg>`;
+}
+
+/* ============ 主题 ============ */
+const THEMES=[['auto','跟随系统'],['light','浅色'],['dark','暗黑 / OLED']];
+const ACCENTS=[['#f5a623','#ffd479'],['#e5533d','#ff9b7f'],['#1f9d63','#7ce0b0'],['#4b7bec','#9dbaff'],['#9b59b6','#d4a9e8'],['#0d9488','#6ee7d8']];
+function applyTheme(){
+  const t=state.settings.theme;
+  document.documentElement.dataset.theme = t==='auto' ? (matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light') : t;
+  const c=state.settings.accent;
+  if(c){document.documentElement.style.setProperty('--accent',c[0]);document.documentElement.style.setProperty('--accent-2',c[1]);
+    document.documentElement.style.setProperty('--accent-soft',c[0]+'25');
+    document.querySelector('meta[name=theme-color]').setAttribute('content',c[0]);}
+}
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(state.settings.theme==='auto')applyTheme()});
+
+/* ============ 通用 UI ============ */
+let toastT=null;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1900)}
+function sheet(html,title){
+  const wrap=document.createElement('div');wrap.className='sheet';
+  wrap.innerHTML=`<div class="body"><div class="row between"><h3>${title||''}</h3><button class="btn small" data-close>收起</button></div>${html}</div>`;
+  $('#sheets').appendChild(wrap);
+  wrap.addEventListener('click',e=>{if(e.target===wrap||e.target.closest('[data-close]'))wrap.remove()});
+  return wrap;
+}
+function closeSheets(){document.querySelectorAll('.sheet').forEach(s=>s.remove())}
+function confirmSheet(text,onOk){
+  const s=sheet(`<p class="small">${esc(text)}</p><div class="row" style="gap:9px;margin-top:8px"><button class="btn" data-close style="flex:1">取消</button><button class="btn danger" id="cfy" style="flex:1">确定</button></div>`,'确认操作');
+  s.querySelector('#cfy').onclick=()=>{s.remove();onOk()};
+}
+function accIcon(a){return a.icon||({cash:'💵',bank:'🏦',credit:'💳',other:'📱'})[a.type]||'💼'}
+
+/* ============ 视图：明细（首页） ============ */
+let curMonth=mkey(new Date());
+function renderTop(title,sub,actions){
+  $('#top').innerHTML=`<div class="toprow"><div><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div><div class="row" style="gap:7px">${actions||''}</div></div>`;
+}
+function renderTabs(){
+  const T=[['home','📒','明细'],['car','🚗','爱车'],['add','+','记一笔'],['insight','📊','洞察'],['mine','🐝','我的']];
+  $('#tabs').innerHTML=T.map(([id,ic,nm])=>id==='add'
+    ? `<button class="fab" data-go="add" title="记一笔">+</button>`
+    : `<button class="tab ${route.tab===id?'on':''}" data-go="${id}"><i>${ic}</i>${nm}</button>`).join('');
+}
+function renderHome(){
+  const L=state.ledgers.find(x=>x.id===state.settings.ledgerId);
+  const list=monthTxs(curMonth);const t=totals(list);
+  const bt=num(state.budgets.total), left=round(bt-t.exp), pct=bt?clamp(t.exp/bt*100,0,100):0;
+  renderTop(`${L?L.icon+' ':''}${L?L.name:'账本'}`,`${cnMonth(curMonth)} · 本地存储，数据只在这台设备`,
+    `<button class="btn small" data-go="mine">账本 ▾</button>`);
+  const groups={};
+  list.sort((a,b)=>a.date===b.date?(a.createdAt||0)<(b.createdAt||0):-1).forEach(x=>{(groups[x.date]=groups[x.date]||[]).push(x)});
+  const keys=Object.keys(groups).sort().reverse();
+  const dayLine=k=>{const d=totals(groups[k]);return `<div class="dayhdr"><span>${cnDate(k)}</span><span>支出 ¥${money(d.exp)}${d.inc?` · 收入 ¥${money(d.inc)}`:''}</span></div>`};
+  const rows=k=>groups[k].map(x=>txRow(x)).join('');
+  $('#view').innerHTML=`
+  <div class="hero">
+    <div class="row between"><span class="lb">${cnMonth(curMonth)} 支出</span><span class="lb">结余 ${t.net>=0?'+':''}¥${money0(t.net)}</span></div>
+    <div class="n">¥${money(t.exp)}</div>
+    <div class="hero3">
+      <div><b>¥${money0(t.inc)}</b><span>收入</span></div>
+      <div><b>¥${money0(left)}</b><span>预算剩余</span></div>
+      <div><b>${list.length}</b><span>笔数</span></div>
+    </div>
+    ${bt?`<div style="margin-top:11px"><div class="bar" style="background:rgba(255,255,255,.22)"><i style="width:${pct}%;background:#fff"></i></div><div class="small" style="opacity:.9;margin-top:5px">月度预算 ¥${money0(bt)} · 已用 ${pct.toFixed(0)}%</div></div>`:''}
+  </div>
+  <div class="card" style="padding:12px">
+    <div class="scroller" style="margin-bottom:8px">${months(12,curMonth).reverse().map(m=>`<button class="chip ${m===curMonth?'on':''}" data-m="${m}">${m.slice(5)}月</button>`).join('')}</div>
+    <div class="scroller">${['全部','支出','收入','转账'].map(f=>`<button class="chip ${filter.kind===f?'on':''}" data-f="${f}">${f}</button>`).join('')}
+      <button class="chip" data-go="search">🔍 搜索</button></div>
+    ${filter.cat?`<div class="row between small" style="margin-top:4px"><span class="pill">${esc(catById(filter.cat)?.icon||'')}${esc(catById(filter.cat)?.name||'')}</span><button class="btn small" data-clearcat>清除筛选</button></div>`:''}
+  </div>
+  <div class="card" style="padding:6px 14px 10px">
+    ${keys.length?keys.map(k=>dayLine(k)+rows(k)).join(''):`<div class="empty">这个月还没有记录<br><br><button class="btn pri" style="max-width:220px" data-go="add">＋ 记一笔</button></div>`}
+  </div>`;
+}
+function txRow(x){
+  const c=catById(x.categoryId);const a=accById(x.accountId);const to=x.toAccountId?accById(x.toAccountId):null;
+  let ic=catIcon(c),sign='',cls='';
+  if(x.type==='expense'){cls='exp';sign='-'}
+  else if(x.type==='income'){cls='inc';sign='+';ic=c?catIcon(c):'💰'}
+  else{cls='tr';sign='→';ic='🔁'}
+  if(x.carId){const car=carById(x.carId);ic=car?car.icon||'🚗':ic}
+  const sub=[a?accIcon(a)+a.name:'', to?`→ ${to.name}`:'', x.note?esc(x.note):''].filter(Boolean).join(' · ');
+  return `<div class="tx" data-tx="${x.id}"><div class="ic">${esc(ic)}</div>
+    <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(c?c.name:'未分类')}</div><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</div></div>
+    <div style="text-align:right"><div class="amt ${cls}">${sign}¥${money(x.amount)}</div>${x.tags&&x.tags.length?`<div class="small" style="color:var(--accent)">${x.tags.map(t=>esc((state.tags.find(g=>g.id===t)||{}).name||'')).join(' ')}</div>`:''}</div></div>`;
+}
+
+/* ============ 视图：记一笔 ============ */
+let route={tab:'home'}, addDraft=null;
+function freshDraft(){
+  return {type:'expense',amount:'',categoryId:null,accountId:state.settings.defaultAccount,toAccountId:state.accounts[1]?.id||'a-cash',date:today(),note:'',tags:[],ledgerId:state.settings.ledgerId,carId:null};
+}
+function renderAdd(){
+  const d=addDraft||(addDraft=freshDraft());
+  const kind=d.type;
+  renderTop('记一笔',kind==='transfer'?'转账不影响收支，只更新双方账户余额':`${kind==='expense'?'支出':'收入'} · ${cnDate(d.date)}`,'');
+  const catList=CI().filter(c=>!c.parent&&c.type===kind);
+  const kids=d.categoryId?childCats(d.categoryId):[];
+  $('#view').innerHTML=`
+  <div class="card">
+    <div class="seg" style="margin-bottom:12px">${[['expense','支出'],['income','收入'],['transfer','转账']].map(([v,n])=>`<button data-type="${v}" class="${kind===v?'on':''}">${n}</button>`).join('')}</div>
+    <div style="text-align:center;padding:6px 0 2px">
+      <div class="muted small">${kind==='transfer'?'转账金额':'金额'}</div>
+      <div class="big" style="font-size:40px">${d.type==='income'?'<span class="inc">+</span>':'<span class="exp">−</span>'}<span style="color:var(--sub);font-size:22px">¥ </span>${esc(d.amount||'0')}</div>
+    </div>
+  </div>
+  ${kind==='transfer'?`
+  <div class="card">
+    <div class="field"><span class="k">转出</span>${selAccounts(d.accountId,'from')}</div>
+    <div class="field"><span class="k">转入</span>${selAccounts(d.toAccountId,'to')}</div>
+  </div>`:`
+  <div class="card">
+    <div class="label">${kind==='expense'?'支出分类':'收入来源'}</div>
+    <div class="catg">${catList.map(c=>`<button data-cat="${c.id}" class="${d.categoryId===c.id?'on':''}"><span class="ic">${esc(c.icon)}</span>${esc(c.name)}</button>`).join('')}</div>
+    ${kids.length?`<div class="scroller" style="margin-top:10px">${[d.categoryId].concat(kids.map(k=>k.id)).map((id,i)=>{const c=catById(id);return `<button class="chip ${d.subId?(d.subId===id?'on':''):(i===0&&d.categoryId?'on':'')}" data-sub="${c.id}">${esc(c.name)}</button>`}).join('')}</div>`:''}
+    <div class="field" style="margin-top:10px"><span class="k">账户</span>${selAccounts(d.accountId,'account')}</div>
+  </div>`}
+  <div class="card">
+    <div class="field"><span class="k">日期</span><input type="date" value="${d.date}" data-in="date"></div>
+    <div class="field"><span class="k">备注</span><input placeholder="点击输入备注 / 快速记" value="${esc(d.note)}" data-in="note"></div>
+    <div class="label">标签</div><div class="scroller">${state.tags.map(t=>`<button class="chip ${d.tags.includes(t.id)?'on':''}" data-tag="${t.id}" style="border-color:${d.tags.includes(t.id)?t.color:'var(--line)'}"><span style="color:${t.color}">●</span> ${esc(t.name)}</button>`).join('')}</div>
+  </div>
+  <div class="kp">
+    ${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button data-k="${k}" class="${k==='.'?'op':''}">${k}</button>`).join('')}
+    <button class="op" data-k="quick">速记</button>
+    <button class="op" data-k="car">用车</button>
+    <button class="op" data-k="again">再记</button>
+    <button class="go" data-k="save" style="grid-row:span 2">保存</button>
+  </div>`;
+}
+function selAccounts(v,act){return `<select data-acc="${act}">${state.accounts.map(a=>{const L=state.ledgers.find(x=>x.id===a.ledgerId);return `<option value="${a.id}" ${a.id===v?'selected':''}>${accIcon(a)} ${esc(a.name)}${L&&state.ledgers.length>1?' · '+esc(L.name):''}</option>`}).join('')}</select>`}
+
+/* ============ 视图：爱车 / 油耗 ============ */
+let carDraft=null;
+function renderCar(){
+  if(!state.cars.length){
+    renderTop('爱车油耗','⛽ 满箱法计算真实百公里油耗','');
+    $('#view').innerHTML=`<div class="card"><div class="empty">还没有添加车辆</div>
+      <div class="label">先创建你的爱车档案</div>${carForm({})}
+      <button class="btn pri" data-act="addcar" style="margin-top:12px">保存车辆</button></div>`;
+    return;
+  }
+  const id=state.settings.defaultCar&&carById(state.settings.defaultCar)?state.settings.defaultCar:state.cars[0].id;
+  const s=carStats(id);const car=s.car;const ns=nextService(car,s);
+  const m=monthlyCarCost(id);const mk=Object.keys(m).sort().reverse().slice(0,6).reverse();
+  const pts=s.legs.map(l=>({label:l.b.date.slice(5).replace('-','/'),y:l.per100}));
+  const costPts=s.legs.map(l=>({label:l.b.date.slice(5).replace('-','/'),y:l.cost}));
+  const thisMonth=m[mkey(new Date())]||{cost:0,dist:0};
+  const byType={};s.all.forEach(f=>{byType[f.type]=(byType[f.type]||0)+num(f.amount)});
+  const tItems=Object.entries(byType).map(([k,v])=>{const[,n,ic]=carTypeMeta(k);return{name:n+' '+ic,value:round(v),icon:ic}}).sort((a,b)=>b.value-a.value);
+  renderTop('爱车油耗',`${car.plate||car.name} · 共 ${s.all.length} 条用车记录`,
+    `<button class="btn small" data-carsheet="1">🚗 换车</button><button class="btn small" data-fill="1">＋ 加油</button>`);
+  $('#view').innerHTML=`
+  <div class="hero">
+    <div class="row between"><span class="lb">${esc(car.icon||'🚗')} ${esc(car.name)} <span style="opacity:.7">${esc(car.plate||'')}</span></span><span class="lb">${car.kind==='ev'?'电动':car.kind==='phev'?'插电混动':'燃油'}</span></div>
+    <div class="n">${s.avg?s.avg+' <span style="font-size:15px">L/100km</span>':'— <span style="font-size:15px">等待第 2 次满箱加油</span>'}</div>
+    <div class="hero3">
+      <div><b>${s.last?s.last.per100:'—'}</b><span>最近油耗</span></div>
+      <div><b>¥${s.perKm?s.perKm.toFixed(2):'—'}</b><span>每公里成本</span></div>
+      <div><b>${money0(s.odo)}</b><span>总里程 km</span></div>
+    </div>
+    <div class="hero3" style="margin-top:7px">
+      <div><b>¥${money0(thisMonth.cost)}</b><span>本月养车</span></div>
+      <div><b>¥${money0(s.yearlyCost)}</b><span>今年累计</span></div>
+      <div><b>${s.rangePerTank?money0(s.rangePerTank):'—'}</b><span>满油续航 km</span></div>
+    </div>
+  </div>
+  <div class="card"><div class="row between"><b>${s.metric}趋势</b><span class="small muted">${s.legs.length} 个满箱区间 · 单位 ${s.unit}/100km</span></div>
+    ${lineChart(pts,{unit:s.unit,step:Math.ceil(pts.length/6)||1})}
+    <div class="small muted" style="margin-top:6px">满箱法：本次加油量视为上一箱真实消耗，比仪表盘更可信。<b>加权平均 ${s.avg?s.avg:'—'}</b> · 算术平均 ${s.simpleAvg||'—'} ${s.unit}/100km</div></div>
+  <div class="grid2">
+    <div class="card" style="margin:0"><div class="label" style="margin:0 0 6px">每公里油费</div>${lineChart(costPts,{unit:'元/km',step:Math.ceil(costPts.length/6)||1,fill:'rgba(229,83,61,.14)'})}<div class="small muted" style="margin-top:4px">按加油金额 ÷ 区间里程</div></div>
+    <div class="card" style="margin:0"><div class="label" style="margin:0 0 6px">近 6 个月养车支出</div>${bars(mk.map(k=>({k,label:k.slice(5)+'月',a:m[k].cost,suf:'元'})),{step:1})}<div class="small muted" style="margin-top:4px">合计 ¥${money0(sum(mk.map(k=>m[k].cost)))}</div></div>
+  </div>
+  ${ns?`<div class="card"><div class="row between"><b>🔧 保养提醒</b><span class="pill">${ns.last?`上次 ${esc(ns.last.date)}`:'暂无保养记录'}</span></div>
+    <div class="bar" style="margin-top:9px"><i style="width:${100-ns.pct}%"></i></div>
+    <div class="small muted" style="margin-top:6px">${ns.left>0?`距下次保养还有 <b style="color:var(--accent)">${money0(ns.left)}</b> km（周期 ${money0(car.serviceKm)} km）`:`⚠️ 已超过保养里程 ${money0(-ns.left)} km，建议尽快安排`}</div></div>`:''}
+  <div class="card"><div class="row between"><b>费用构成</b><span class="small muted">¥${money0(s.totCost)}</span></div>
+    ${donut(tItems,s.totCost)}</div>
+  <div class="card"><div class="row between"><b>加油 / 用车记录</b><button class="btn small" data-fill="1">＋ 新增</button></div>
+    ${[...s.all].reverse().slice(0,40).map(f=>fillRow(f,s)).join('')||'<div class="empty">还没有记录，点右上角「＋ 加油」</div>'}</div>`;
+}
+function fillRow(f,s){
+  const[,nm,ic]=carTypeMeta(f.type);
+  const leg=s?s.legs.find(l=>l.b.id===f.id):null;
+  return `<div class="tx" data-fill="${f.id}"><div class="ic">${ic}</div>
+   <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(nm)}${f.station?` · <span class="muted small">${esc(f.station)}</span>`:''}</div>
+   <div class="small muted">${esc(f.date)} · ${money0(f.odometer||0)} km${f.qty?` · ${f.qty} ${f.type==='charge'?'kWh':'L'}`:''}${f.price?` · ¥${num(f.price).toFixed(2)}/${f.type==='charge'?'kWh':'L'}`:''}${f.full===false?' · 未加满':''}</div></div>
+   <div style="text-align:right"><div class="amt exp">-¥${money(f.amount)}</div>${leg?`<div class="small" style="color:var(--accent)">${leg.per100} ${leg.unit}/100km</div>`:''}</div></div>`;
+}
+function carForm(c={}){
+  return `<div class="field"><span class="k">昵称</span><input placeholder="如：小白 / 通勤车" value="${esc(c.name||'')}" data-car="name"></div>
+  <div class="field"><span class="k">车牌</span><input placeholder="沪A·12345" value="${esc(c.plate||'')}" data-car="plate"></div>
+  <div class="field"><span class="k">品牌型号</span><input placeholder="大众 高尔夫 1.4T" value="${esc(c.model||'')}" data-car="model"></div>
+  <div class="field"><span class="k">动力</span><select data-car="kind">${[['petrol','燃油 / 混动'],['ev','纯电'],['diesel','柴油'],['phev','插电混动']].map(([v,n])=>`<option value="${v}" ${c.kind===v?'selected':''}>${n}</option>`).join('')}</select></div>
+  <div class="field"><span class="k">油箱/电池</span><input type="number" inputmode="decimal" placeholder="50" value="${c.tank||''}" data-car="tank"><span class="muted small">${'L / kWh'}</span></div>
+  <div class="field"><span class="k">当前里程</span><input type="number" inputmode="numeric" placeholder="32000" value="${c.mileage||''}" data-car="mileage"><span class="muted small">km</span></div>
+  <div class="field"><span class="k">保养周期</span><input type="number" inputmode="numeric" placeholder="10000" value="${c.serviceKm||''}" data-car="serviceKm"><span class="muted small">km</span></div>
+  <div class="field"><span class="k">购入日期</span><input type="date" value="${c.purchaseDate||''}" data-car="purchaseDate"></div>
+  <div class="field"><span class="k">车标</span><input placeholder="🚗" maxlength="4" value="${esc(c.icon||'🚗')}" data-car="icon"></div>`;
+}
+function fillForm(f={}){
+  const cars=state.cars;
+  return `<div class="field"><span class="k">车辆</span><select data-f="carId">${cars.map(c=>`<option value="${c.id}" ${f.carId===c.id||(!f.carId&&state.cars[0].id===c.id)?'selected':''}>${esc(c.name)} ${esc(c.plate||'')}</option>`).join('')}</select></div>
+  <div class="field"><span class="k">类型</span><select data-f="type">${CAR_TYPES.map(([v,n,ic])=>`<option value="${v}" ${f.type===v?'selected':''}>${ic} ${n}</option>`).join('')}</select></div>
+  <div class="field"><span class="k">日期</span><input type="date" value="${f.date||today()}" data-f="date"></div>
+  <div class="field"><span class="k">总里程</span><input type="number" inputmode="numeric" placeholder="仪表盘 km" value="${f.odometer||''}" data-f="odometer" id="fo"></div>
+  <div class="field" id="fq"><span class="k">油量/电量</span><input type="number" inputmode="decimal" placeholder="38.5" value="${f.qty||''}" data-f="qty" id="fq2"></div>
+  <div class="field" id="fp"><span class="k">单价</span><input type="number" inputmode="decimal" placeholder="7.82" value="${f.price||''}" data-f="price" id="fp2"></div>
+  <div class="field"><span class="k">金额</span><input type="number" inputmode="decimal" placeholder="301.00" value="${f.amount||''}" data-f="amount" id="fa"></div>
+  <div class="field"><span class="k">油站/门店</span><input placeholder="中石化 / 特斯拉超充" value="${esc(f.station||'')}" data-f="station"></div>
+  <div class="field"><span class="k">是否加满</span><div class="sw ${f.full===false?'':'on'}" data-f="full" id="ffull"></div></div>
+  <div class="field"><span class="k">记入账本</span><div class="sw ${f.noLedger?'':'on'}" data-f="ledger" id="fled"></div></div>
+  <div class="field"><span class="k">备注</span><input placeholder="95# / 空调滤芯" value="${esc(f.note||'')}" data-f="note"></div>
+  <button class="btn pri" style="margin-top:14px" data-k="savefill" data-id="${f.id||''}">${f.id?'保存修改':'添加记录'}</button>
+  ${f.id?`<button class="btn danger" style="margin-top:8px;width:100%" data-k="delfill" data-id="${f.id}">删除这条记录</button>`:''}`;
+}
+
+/* ============ 视图：洞察 ============ */
+let insightMetric='expense';
+function renderInsight(){
+  const list=ledgerTxs();
+  const ms=months(6);
+  const data=ms.map(k=>{const t=totals(monthTxs(k,list));return{k,label:k.slice(5)+'月',a:t.inc,b:t.exp}});
+  const mTxs=monthTxs(curMonth,list);
+  const top=expByCategory(mTxs);const tot=sum(top,x=>x.value);
+  const days=[];const base=new Date();
+  for(let i=29;i>=0;i--){const d=addDays(dkey(base),-i);const t=totals(list.filter(x=>x.date===d));days.push({k:d,label:d.slice(8),a:t.exp})}
+  const dailyAvg=round(sum(days,d=>d.a)/30);
+  const catRows=top.slice(0,8);
+  const budgets=Object.entries(state.budgets.cat||{}).filter(([,v])=>num(v)>0).map(([cid,v])=>{
+    const c=catById(cid);if(!c)return null;
+    const ids=catWithKids(cid);const used=sum(mTxs.filter(t=>t.type==='expense'&&ids.includes(t.categoryId)),t=>num(t.amount));
+    return{c,used:round(used),lim:num(v),pct:num(v)?clamp(used/num(v)*100,0,100):0};
+  }).filter(Boolean);
+  renderTop('洞察',`${cnMonth(curMonth)} · 共 ${mTxs.length} 笔记录`,'');
+  $('#view').innerHTML=`
+  <div class="card" style="padding:12px"><div class="scroller">${months(12,curMonth).reverse().map(m=>`<button class="chip ${m===curMonth?'on':''}" data-m="${m}">${m.slice(5)}月</button>`).join('')}</div></div>
+  <div class="card"><div class="row between"><b>近 6 个月收支</b><span class="small muted">绿=收入 橙=支出</span></div>${bars(data,{pair:true,step:1})}
+   <div class="grid2" style="margin-top:10px">
+     <div class="stat"><span>半年总支出</span><b>¥${money0(sum(data,d=>d.b))}</b></div>
+     <div class="stat"><span>半年结余</span><b class="inc">¥${money0(sum(data,d=>d.a-d.b))}</b></div>
+   </div></div>
+  <div class="card"><div class="row between"><b>分类排行</b><span class="pill">储蓄率 ${(()=>{const t=totals(mTxs);return t.inc?Math.max(0,Math.round((t.inc-t.exp)/t.inc*100))+'%':'—'})()}</span></div>
+    ${donut(catRows.map(x=>({name:x.cat.name,value:x.value,icon:x.cat.icon})),tot)}
+    ${catRows.length?`<div style="margin-top:10px">${catRows.map((x,i)=>`<div class="row between small" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${i+1}. ${esc(x.cat.icon||'')} ${esc(x.cat.name)}</span><span><b>¥${money(x.value)}</b> <span class="muted">${(x.value/tot*100).toFixed(1)}%</span></span></div>`).join('')}</div>`:''}
+  </div>
+  <div class="card"><div class="row between"><b>近 30 天消费节奏</b><span class="small muted">日均 ¥${money0(dailyAvg)}</span></div>
+    ${bars(days,{step:5,color:'var(--accent)'})}
+    <div class="row small muted" style="justify-content:space-between"><span>${days[0].k.slice(5)}</span><span>今天</span></div></div>
+  <div class="card"><div class="row between"><b>预算进度</b><button class="btn small" data-go="budget">设置</button></div>
+    ${(()=>{const t=totals(mTxs);const lim=num(state.budgets.total);const p=lim?clamp(t.exp/lim*100,0,100):0;
+      return `<div class="row between small" style="margin-top:6px"><span>总预算</span><span>${lim?'¥'+money0(t.exp)+' / ¥'+money0(lim)+'（'+p.toFixed(0)+'%）':'未设置 ¥'+money0(t.exp)}</span></div>
+      ${lim?`<div class="bar" style="margin-top:6px"><i style="width:${p}%;${p>100?'background:var(--exp)':''}"></i></div>${p>100?`<div class="warn" style="margin-top:8px">已超支 ¥${money0(t.exp-lim)}</div>`:`<div class="okbox" style="margin-top:8px">剩余可用 ¥${money0(lim-t.exp)}</div>`}`:''}`})()}
+    ${budgets.length?`<div class="label">分类预算</div>${budgets.map(b=>`<div style="margin:9px 0"><div class="row between small"><span>${esc(catIcon(b.c))} ${esc(b.c.name)}</span><span>¥${money0(b.used)} / ¥${money0(b.lim)}</span></div><div class="bar" style="margin-top:4px"><i style="width:${b.pct}%;${b.pct>=100?'background:var(--exp)':''}"></i></div></div>`).join('')}`:''}
+  </div>
+  <div class="card"><b>用车成本联动</b><div class="small muted" style="margin:4px 0 8px">爱车模块的加油/保养支出会自动计入账本，这里可按车辆汇总</div>
+    ${state.cars.map(c=>{const s=carStats(c.id);const t=totals(state.transactions.filter(x=>x.carId===c.id));
+      return `<div class="tx"><div class="ic">${esc(c.icon||'🚗')}</div><div><div style="font-weight:600">${esc(c.name)} ${esc(c.plate||'')}</div><div class="small muted">${s.all.length} 条记录 · 累计 ${money0(s.km||0)} km</div></div><div style="text-align:right"><div class="amt exp">¥${money(s.totCost)}</div><div class="small muted">${s.perKm?'¥'+s.perKm.toFixed(2)+'/km':'—'}</div></div></div>`}).join('')||'<div class="empty">暂无车辆，去「爱车」添加</div>'}</div>`;
+}
+
+/* ============ 视图：我的 ============ */
+function renderMine(){
+  const net=round(sum(state.accounts.filter(a=>a.type!=='credit'),balance));
+  const debt=round(sum(state.accounts.filter(a=>a.type==='credit'),a=>-Math.min(0,balance(a.id))));
+  const tcount=state.transactions.length, fcount=state.fillups.length;
+  renderTop('我的 🐝',`本地优先 · 零广告 · 数据文件就在你的浏览器里`,'');
+  $('#view').innerHTML=`
+  <div class="grid2"><div class="card" style="margin:0"><span class="small muted">净资产</span><div class="big">¥${money(net)}</div></div>
+   <div class="card" style="margin:0"><span class="small muted">信用负债</span><div class="big exp">¥${money(debt)}</div></div></div>
+  <div class="card">
+    ${[['📒','账本 / 多币种'],['💳','账户管理'],['🏷️','分类与标签'],['🎯','预算设置'],['🚗','车辆档案']].map(([i,n])=>`<div class="tx" data-menu="${i}"><div class="ic">${i}</div><div style="flex:1;font-weight:600">${n}</div><span class="muted">›</span></div>`).join('')}
+  </div>
+  <div class="card"><b>🎨 外观</b>
+    <div class="label">主题</div><div class="seg">${THEMES.map(([v,n])=>`<button data-theme="${v}" class="${state.settings.theme===v?'on':''}">${n}</button>`).join('')}</div>
+    <div class="label">主题配色</div><div class="row" style="gap:10px;flex-wrap:wrap">${ACCENTS.map((c,i)=>`<button data-acc="${i}" style="width:34px;height:34px;border-radius:50%;border:${sameAccent(c)?'3px solid var(--text)':'2px solid var(--line)'};background:linear-gradient(160deg,${c[1]},${c[0]});cursor:pointer"></button>`).join('')}</div>
+  </div>
+  <div class="card"><b>☁️ 同步与备份</b><div class="small muted" style="margin:4px 0 8px">数据默认只存本机（IndexedDB）。想多设备同步，填一个你自己的 WebDAV / NAS 地址即可，我们不设第三方服务器。</div>
+    <div class="field"><span class="k">WebDAV</span><input placeholder="https://nas.example.com/dav/notes" value="${esc(state.settings.webdav.url)}" data-wd="url"></div>
+    <div class="field"><span class="k">账号</span><input placeholder="用户名" value="${esc(state.settings.webdav.user)}" data-wd="user" autocomplete="off"></div>
+    <div class="field"><span class="k">密码</span><input type="password" placeholder="应用密码" value="${esc(state.settings.webdav.pass)}" data-wd="pass"></div>
+    <div class="row" style="gap:8px;margin-top:11px"><button class="btn" data-wdact="push" style="flex:1">⬆️ 上传</button><button class="btn" data-wdact="pull" style="flex:1">⬇️ 拉取</button><button class="btn" data-wdact="test" style="flex:1">测试</button></div>
+    <div class="small muted" style="margin-top:7px">${state.settings.webdav.lastPush?`上次上传 ${new Date(state.settings.webdav.lastPush).toLocaleString('zh-CN')}`:'尚未上传'}${state.settings.webdav.lastPull?` · 上次拉取 ${new Date(state.settings.webdav.lastPull).toLocaleString('zh-CN')}`:''}</div>
+    ${state.settings.webdav.url?`<div class="warn" style="margin-top:8px">浏览器同步需要你的 WebDAV 服务允许跨域（CORS）。Nextcloud / 群晖 WebDAV 可在设置里开启；若不方便配置，用 JSON 导出/导入同样能迁移数据。</div>`:''}
+    <div class="row" style="gap:8px;margin-top:11px"><button class="btn" data-io="export" style="flex:1">导出 JSON</button><button class="btn" data-io="import" style="flex:1">导入 JSON</button></div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn" data-io="csv" style="flex:1">导出账单 CSV</button><button class="btn" data-io="csvin" style="flex:1">导入 CSV</button></div>
+  </div>
+  <div class="card"><b>📦 数据概况</b>
+    <div class="row small" style="justify-content:space-around;margin-top:8px;text-align:center">
+      <div><div class="big" style="font-size:20px">${tcount}</div><span class="muted">笔流水</span></div>
+      <div><div class="big" style="font-size:20px">${fcount}</div><span class="muted">条用车</span></div>
+      <div><div class="big" style="font-size:20px">${state.cars.length}</div><span class="muted">辆车</span></div>
+      <div><div class="big" style="font-size:20px">${state.accounts.length}</div><span class="muted">个账户</span></div>
+    </div>
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn" data-io="demo" style="flex:1">载入示例数据</button><button class="btn danger" data-io="wipe" style="flex:1">清空全部数据</button></div>
+  </div>
+  <div class="card small muted">蜂巢记账 · 爱车油耗版 v1.0<br>功能结构参考 蜜蜂记账（BeeCount）与 爱车记油耗 的公开界面逻辑，代码为独立实现（MIT）。全部计算与存储都在本地完成；未部署 HTTPS 时不采集任何网络请求（除非你自己配置 WebDAV）。<br>安装到主屏：Chrome/Safari → 添加到主屏幕。</div>
+  <input type="file" id="fin" accept=".json,.csv,text/csv,application/json" style="display:none">`;
+}
+function sameAccent(c){const a=state.settings.accent;return a&&a[0]===c[0]}
+
+/* ============ 弹层：账本 / 账户 / 分类 / 预算 / 车辆 ============ */
+function openLedgers(){
+  sheet(`<div class="label">选择当前账本</div>${state.ledgers.map(l=>`<div class="tx" data-pickledger="${l.id}"><div class="ic">${l.icon}</div><div style="flex:1;font-weight:600">${esc(l.name)}</div>${state.settings.ledgerId===l.id?'<span class="pill">当前</span>':''}</div>`).join('')}
+  <div class="field" style="margin-top:12px"><span class="k">新账本</span><input placeholder="如：装修 / 旅行" id="nlname"><select id="nlicon" style="max-width:74px">${['🏡','🚗','💼','✈️','🎯','🏦','👨‍👩‍👧'].map(i=>`<option>${i}</option>`).join('')}</select></div>
+  <button class="btn pri" data-act="addledger">新建账本</button>`,'📒 账本管理');
+}
+function openAccounts(){
+  sheet(`${state.accounts.map(a=>`<div class="tx"><div class="ic">${accIcon(a)}</div><div style="flex:1"><div style="font-weight:600">${esc(a.name)} <span class="muted small">${({cash:'现金',bank:'储蓄卡',credit:'信用卡',other:'其他'})[a.type]||a.type}</span></div><div class="small muted">余额 ${balance(a.id)>=0?'<span class="inc">¥'+money(balance(a.id))+'</span>':'<span class="exp">-¥'+money(-balance(a.id))+'</span>'}</div></div><button class="btn small" data-delacc="${a.id}">删除</button></div>`).join('')}
+  <div class="field" style="margin-top:12px"><span class="k">名称</span><input placeholder="工资卡" id="an"></div>
+  <div class="field"><span class="k">类型</span><select id="at">${[['cash','现金'],['bank','储蓄卡'],['credit','信用卡'],['other','第三方/其他']].map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select><select id="al" style="max-width:110px">${state.ledgers.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select></div>
+  <div class="field"><span class="k">初始余额</span><input type="number" inputmode="decimal" placeholder="0" id="ai"></div>
+  <button class="btn pri" data-act="addacc">添加账户</button>`,'💳 账户管理');
+}
+function openCats(){
+  const tops=CI().filter(c=>!c.parent);
+  sheet(`<div class="label">支出分类（可添加二级）</div>${tops.filter(c=>c.type==='expense').map(c=>`<div class="tx"><div class="ic">${esc(catIcon(c))}</div><div style="flex:1"><div style="font-weight:600">${esc(c.name)}</div><div class="small muted">${childCats(c.id).map(k=>esc(k.name)).join(' / ')||'暂无子类'}</div></div><button class="btn small" data-addsub="${c.id}">＋子项</button><button class="btn small" data-delcat="${c.id}">删</button></div>`).join('')}
+  <div class="label">收入来源</div><div class="scroller">${tops.filter(c=>c.type==='income').map(c=>`<span class="chip">${esc(catIcon(c))} ${esc(c.name)}</span>`).join('')}</div>
+  <div class="label">标签</div><div class="scroller">${state.tags.map(t=>`<span class="chip" style="border-color:${t.color}"><span style="color:${t.color}">●</span> ${esc(t.name)} <b data-deltag="${t.id}" style="color:var(--sub)">×</b></span>`).join('')}<button class="chip" data-act="addtag">＋ 新标签</button></div>
+  <div class="field" style="margin-top:12px"><span class="k">新一级分类</span><input placeholder="宠物" id="ncn"><input placeholder="🐱" maxlength="4" id="nci" style="max-width:70px"></div>
+  <button class="btn pri" data-act="addcat">添加支出分类</button>`,'🏷️ 分类与标签');
+}
+function openBudgets(){
+  const tops=CI().filter(c=>!c.parent&&c.type==='expense');
+  sheet(`<div class="field"><span class="k">月度总预算</span><input type="number" inputmode="decimal" value="${num(state.budgets.total)||''}" id="bt" placeholder="0"></div>
+  <div class="label">分类预算（留空=不设限）</div>
+  ${tops.map(c=>`<div class="field"><span class="k">${esc(c.icon||'')} ${esc(c.name)}</span><input type="number" inputmode="decimal" placeholder="—" value="${num(state.budgets.cat[c.id])||''}" data-bcat="${c.id}"></div>`).join('')}
+  <button class="btn pri" style="margin-top:12px" data-act="savebudget">保存预算</button>`,'🎯 预算设置');
+}
+function openCars(){
+  sheet(`${state.cars.map(c=>{const s=carStats(c.id);return `<div class="tx" data-editcar="${c.id}"><div class="ic">${esc(c.icon||'🚗')}</div><div style="flex:1"><div style="font-weight:600">${esc(c.name)} <span class="muted small">${esc(c.plate||'')}</span></div><div class="small muted">${esc(c.model||'')} · ${s.avg?s.avg+' '+s.unit+'/100km':'待记录'} · ${money0(s.odo)} km</div></div><button class="btn small" data-rcar="${c.id}">删除</button></div>`}).join('')}
+  <div class="label">添加新车辆</div>${carForm({})}
+  <button class="btn pri" style="margin-top:12px" data-act="addcar">保存车辆</button>`,'🚗 车辆档案');
+}
+function openCarEdit(id){
+  const c=carById(id);closeSheets();
+  sheet(carForm(c)+`<button class="btn pri" style="margin-top:12px" data-act="editcar" data-id="${id}">保存修改</button>`,'编辑车辆');
+}
+function openFill(id){
+  const f=id?state.fillups.find(x=>x.id===id):null;
+  const s=sheet(fillForm(f||{}),f?'编辑用车记录':'记一笔加油 / 用车');
+  bindFillForm(s);
+}
+function bindFillForm(s){
+  const g=n=>s.querySelector(`[data-f="${n}"]`);
+  const recalc=from=>{
+    const q=num(g('qty').value),p=num(g('price').value);
+    if(from==='amount'){if(q>0)g('price').value=(num(g('amount').value)/q).toFixed(4).replace(/0+$/,'').replace(/\.$/,'')}
+    else if(q>0&&p>0)g('amount').value=(q*p).toFixed(2);
+    else if(p>0&&num(g('amount').value)>0&&from!=='price'){}
+  };
+  ['qty','price'].forEach(n=>g(n).addEventListener('input',()=>recalc(n)));
+  g('amount').addEventListener('input',()=>recalc('amount'));
+  s.querySelector('#ffull').addEventListener('click',e=>e.target.classList.toggle('on'));
+  s.querySelector('#fled').addEventListener('click',e=>e.target.classList.toggle('on'));
+  s.addEventListener('click',e=>{
+    const del=e.target.closest('[data-k="delfill"]');
+    if(del){deleteFill(del.dataset.id);return}
+    const b=e.target.closest('[data-k="savefill"]');if(!b)return;
+    const get=n=>{const el=g(n);return el?el.value:''};
+    const sw=n=>!!s.querySelector(`#f${n==='full'?'full':'led'}`).classList.contains('on');
+    const rec={
+      id:b.dataset.id||uid('f-'), carId:get('carId'), type:get('type'), date:get('date')||today(),
+      odometer:num(get('odometer')), qty:num(get('qty')), price:num(get('price')),
+      amount:num(get('amount'))||(num(get('qty'))*num(get('price'))),
+      station:get('station').trim(), full:sw('full'), note:get('note').trim(), toLedger:sw('ledger')
+    };
+    if(!rec.amount&&!rec.qty){toast('金额或数量至少填一项');return}
+    saveFill(rec,!!b.dataset.id);
+    s.remove();
+  });
+}
+function saveFill(rec,editing){
+  const old=editing?state.fillups.find(f=>f.id===rec.id):null;
+  if(old){
+    Object.assign(old,rec);
+    if(old.linkTx){const t=state.transactions.find(x=>x.id===old.linkTx);if(t){t.amount=round(rec.amount);t.date=rec.date;t.note=carNote(rec)}}
+  }else{
+    state.fillups.push(rec);
+    if(rec.toLedger){
+      const car=carById(rec.carId);
+      const catName=CAR_CAT_MAP[rec.type]||'配件改装';
+      let c=catByName(catName,'expense');
+      if(!c){const parent=catByName('养车用车','expense');c={id:uid('c-'),name:catName,icon:carTypeMeta(rec.type)[2],type:'expense',parent:parent?parent.id:null}}
+      const acc=state.accounts.find(a=>a.ledgerId===carLedgerOf(rec.carId))||state.accounts[0];
+      const tx={id:uid('t-'),type:'expense',amount:round(rec.amount),categoryId:c.id,accountId:acc.id,date:rec.date,note:carNote(rec),tags:['t-car'],ledgerId:carLedgerOf(rec.carId),carId:rec.carId,createdAt:Date.now(),linkedFill:rec.id};
+      state.transactions.push(tx);rec.linkTx=tx.id;
+    }
+    const car=carById(rec.carId);if(car&&num(rec.odometer)>num(car.mileage))car.mileage=num(rec.odometer);
+  }
+  save();render();toast(editing?'已更新':'已记录 ✓');
+}
+function carNote(f){const[,n]=carTypeMeta(f.type);return [n,f.station,f.note].filter(Boolean).join(' ')}
+function carLedgerOf(carId){const c=carById(carId);return (c&&c.ledgerId)||'l-car'}
+function deleteFill(id){
+  const f=state.fillups.find(x=>x.id===id);if(!f)return;
+  confirmSheet('删除这条用车记录？关联的账本流水也会一并删除。',()=>{
+    state.fillups=state.fillups.filter(x=>x.id!==id);
+    if(f.linkTx)state.transactions=state.transactions.filter(t=>t.id!==f.linkTx);
+    save();closeSheets();render();
+  });
+}
+
+/* ============ 搜索 ============ */
+let filter={kind:'全部',cat:null,q:''};
+function renderSearch(){
+  renderTop('搜索',`${state.transactions.length} 笔记录 + ${state.fillups.length} 条用车记录`,'');
+  $('#view').innerHTML=`<div class="card"><input placeholder="搜索备注 / 金额 / 分类 / 油站…" value="${esc(filter.q)}" data-in="q" style="width:100%;border:0;background:var(--card-2);border-radius:12px;padding:12px;outline:none">
+   <div class="scroller" style="margin-top:10px">${['全部','支出','收入','转账','用车'].map(f=>`<button class="chip ${filter.kind===f?'on':''}" data-f="${f}">${f}</button>`).join('')}</div></div>
+  <div class="card" style="padding:6px 14px 10px">${searchResults()}</div>`;
+}
+function searchResults(){
+  const q=filter.q.trim().toLowerCase();
+  let list=ledgerTxs();
+  if(filter.kind==='用车'){list=state.transactions.filter(t=>t.carId)}
+  else if(filter.kind!=='全部'){list=list.filter(t=>t.type===({支出:'expense',收入:'income',转账:'transfer'})[filter.kind])}
+  if(filter.cat)list=list.filter(t=>t.categoryId===filter.cat||catById(t.categoryId)?.parent===filter.cat);
+  if(q)list=list.filter(t=>{const c=catById(t.categoryId);return [(c||{}).name,t.note,(accById(t.accountId)||{}).name,money(t.amount),t.date].join(' ').toLowerCase().includes(q)});
+  list=[...list].sort((a,b)=>a.date<b.date?1:-1).slice(0,200);
+  return list.length?list.map(txRow).join(''):`<div class="empty">没有匹配的记录</div>`;
+}
+
+/* ============ 编辑流水 ============ */
+function openTx(id){
+  const t=state.transactions.find(x=>x.id===id);if(!t)return;
+  const c=catById(t.categoryId);
+  sheet(`<div class="row between"><div class="big ${t.type==='income'?'inc':'exp'}" style="font-size:24px">${t.type==='income'?'+':'−'}¥${money(t.amount)}</div><span class="pill">${t.type==='expense'?'支出':t.type==='income'?'收入':'转账'}</span></div>
+  <div class="small muted" style="margin-bottom:8px">${esc(cnDate(t.date))} · ${esc((accById(t.accountId)||{}).name||'')}${t.toAccountId?` → ${esc((accById(t.toAccountId)||{}).name)}`:''}${c?` · ${esc(c.name)}`:''}</div>
+  ${t.note?`<div class="card" style="background:var(--card-2)">📝 ${esc(t.note)}</div>`:''}
+  <div class="field"><span class="k">金额</span><input type="number" inputmode="decimal" value="${num(t.amount)}" data-e="amount"></div>
+  <div class="field"><span class="k">日期</span><input type="date" value="${t.date}" data-e="date"></div>
+  <div class="field"><span class="k">备注</span><input value="${esc(t.note||'')}" data-e="note"></div>
+  <div class="field"><span class="k">账户</span>${selAccounts(t.accountId,'edit')}</div>
+  <div class="row" style="gap:8px;margin-top:14px"><button class="btn" data-act="savetx" data-id="${t.id}" style="flex:2">保存</button><button class="btn" data-act="copytx" data-id="${t.id}" style="flex:1">复制</button><button class="btn danger" data-act="deltx" data-id="${t.id}" style="flex:1">删除</button></div>`,'流水详情');
+}
+
+/* ============ 导入导出 ============ */
+function download(name,text,type='application/json'){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function exportJSON(){download(`蜂巢记账-${today()}.json`,JSON.stringify(state,null,2))}
+function exportCSV(){
+  const head='日期,类型,金额,分类,账户,对方账户,备注,标签';
+  const rows=state.transactions.map(t=>{
+    const c=catById(t.categoryId),a=accById(t.accountId),b=t.toAccountId?accById(t.toAccountId):null;
+    const tg=(t.tags||[]).map(id=>(state.tags.find(x=>x.id===id)||{}).name).filter(Boolean).join('|');
+    return [t.date,({expense:'支出',income:'收入',transfer:'转账'})[t.type],num(t.amount).toFixed(2),(c||{}).name||'',(a||{}).name||'',b?b.name:'',String(t.note||'').replace(/[",\n]/g,' '),(tg||'')].join(',');
+  });
+  download(`账单-${today()}.csv`,'\ufeff'+[head,...rows].join('\n'),'text/csv');
+}
+function fillTemplate(){
+  const s=sheet(`<p class="small">支持两种格式：<br>① 本应用导出的账单 CSV（列：日期,类型,金额,分类,账户,备注）<br>② 支付宝/微信导出的流水（自动识别「交易时间/金额/交易状态」等列名）</p>
+  <div class="field"><span class="k">入账账户</span>${selAccounts(state.settings.defaultAccount,'import')}</div>
+  <div class="field"><span class="k">归属账本</span><select id="iled">${state.ledgers.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select></div>
+  <div class="row" style="gap:8px;margin-top:12px"><button class="btn pri" id="pickcsv" style="flex:1">选择 CSV 文件</button></div>
+  <div id="csvprev" class="small muted" style="margin-top:10px"></div>`,'导入 CSV');
+  s.querySelector('#pickcsv').onclick=()=>{const f=$('#fin');if(!f)return toast('请先回到「我的」页面');f.value='';f.dataset.mode='csv';f.click()};
+}
+function parseCSV(text){
+  const lines=text.replace(/\r/g,'').split('\n').filter(l=>l.trim());
+  const rows=lines.map(l=>{const out=[];let cur='',q=false;for(const ch of l){if(ch==='"'){q=!q;continue}if(ch===','&&!q){out.push(cur);cur='';continue}cur+=ch}out.push(cur);return out.map(x=>x.trim())});
+  return {head:rows[0]||[],body:rows.slice(1)};
+}
+async function importCSV(file,s){
+  if(!file)return;
+  const text=await file.text();const {head,body}=parseCSV(text);
+  const idx=n=>head.findIndex(h=>h.includes(n));
+  const di=idx('时间')>=0?idx('时间'):idx('日期');
+  const ai=idx('金额')>=0?idx('金额'):idx('收支');
+  const ni=idx('备注')>=0?idx('备注'):idx('商品');
+  const ci=idx('类型')>=0?idx('类型'):idx('分类');
+  const si=idx('收')>=0?idx('收'):idx('收支类型');
+  const st=idx('状态');
+  const acc=s.querySelector('[data-acc="import"]').value, led=s.querySelector('#iled').value;
+  const prev=s.querySelector('#csvprev');
+  if(di<0||ai<0){prev.innerHTML=`<span class="warn">没找到「日期」和「金额」列。识别到的列：${esc(head.join(', '))}</span>`;return}
+  let added=0,skipped=0;
+  body.forEach(r=>{
+    const raw=r[di]||'';const m=raw.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+    const amtRaw=(r[ai]||'').replace(/[¥,￥元]/g,'');const amount=Math.abs(num(amtRaw));
+    if(!m||!amount||amount<=0){skipped++;return}
+    const date=`${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`;
+    const side=si>=0?r[si]:'';const catName=ci>=0?r[ci]:'';
+    let type='expense';
+    if(/收入|退款|收益/.test(side)||/收入/.test(catName))type='income';
+    if(st>=0&&!/(成功|完成|已付|计收)/.test(r[st]||'')&&r[st])  {skipped++;return}
+    let c=catByName(catName,type);
+    if(!c){const guess=EXP_CATS.find(([n,,ch])=>ch.some(([k])=>catName.includes(k)||String(r[ni]||'').includes(k)));const top=guess?catByName(guess[0],'expense'):catByName(type==='income'?'其他收入':'购物消费',type);if(!top){skipped++;return}c=top}
+    state.transactions.push({id:uid('t-'),type,amount:round(amount),categoryId:c.id,accountId:acc,date,note:(r[ni]||catName||'').slice(0,60),tags:[],ledgerId:led,createdAt:Date.now()+added,imported:true});
+    added++;
+  });
+  save();
+  prev.innerHTML=`<span class="okbox">已导入 ${added} 笔${skipped?`，跳过 ${skipped} 行（无效/非成功状态）`:''}。识别列：日期=${esc(head[di])}、金额=${esc(head[ai])}${ni>=0?`、备注=${esc(head[ni])}`:''}</span>`;
+  render();
+}
+function importJSON(file){
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);
+      if(!d||!d.version)throw new Error('格式不对');
+      confirmSheet(`导入将覆盖当前数据（${(d.transactions||[]).length} 笔流水 / ${(d.fillups||[]).length} 条用车记录）。继续？`,()=>{
+        state=Object.assign(blank(),d);state.settings=Object.assign(blank().settings,d.settings||{});
+        save();applyTheme();closeSheets();render();toast('导入完成 ✓');
+      });
+    }catch(e){toast('导入失败：'+e.message)}
+  };
+  r.readAsText(file);
+}
+async function webdav(act){
+  const w=state.settings.webdav;
+  if(!w.url){toast('请先填写 WebDAV 地址');return}
+  const url=w.url.replace(/\/$/,'')+'/'+(w.file||'hivecount.json');
+  const hdr={Authorization:'Basic '+btoa(unescape(encodeURIComponent(`${w.user}:${w.pass}`)))};
+  try{
+    if(act==='test'||act==='pull'){
+      const r=await fetch(url,{method:'GET',headers:hdr});
+      if(r.ok){
+        if(act==='pull'){const d=JSON.parse(await r.text());confirmSheet(`服务器备份：${(d.transactions||[]).length} 笔流水，最后更新 ${d.exportedAt||'未知'}。覆盖本地？`,()=>{state=Object.assign(blank(),d);save();applyTheme();render();toast('已拉取 ✓')})}
+        else toast('连接成功 ✓');
+        w.lastPull=Date.now();
+      }else if(act==='test')toast('返回 '+r.status+(r.status===401?'（账号密码不对）':'（文件可能还不存在，先上传）'));
+      else toast('拉取失败 '+r.status);
+    }
+    if(act==='push'){
+      const r=await fetch(url,{method:'PUT',headers:{...hdr,'Content-Type':'application/json'},body:JSON.stringify({...state,exportedAt:new Date().toISOString()})});
+      toast(r.ok?'已上传 ✓':'上传失败 '+r.status);if(r.ok)w.lastPush=Date.now();
+    }
+    save();
+  }catch(e){toast('网络/CORS 错误：'+e.message)}
+}
+
+/* ============ 示例数据 ============ */
+function seedDemo(force){
+  if(state.demoSeeded&&!force)return;
+  state.demoSeeded=true;
+  const rnd=mulberry32(91521);
+  const cars=state.cars;
+  if(!cars.length){
+    cars.push({id:uid('car-'),name:'小白',plate:'沪A·8F210',model:'大众 高尔夫 280TSI',kind:'petrol',tank:50,mileage:0,serviceKm:10000,purchaseDate:'2021-05-20',icon:'🚗',ledgerId:'l-car'});
+    cars.push({id:uid('car-'),name:'小电',plate:'沪AD·66021',model:'比亚迪 海豚',kind:'ev',tank:60,mileage:0,serviceKm:20000,purchaseDate:'2023-09-10',icon:'⚡',ledgerId:'l-car'});
+    state.settings.defaultCar=cars[0].id;
+  }
+  const car=cars[0],ev=cars[1];
+  // 油耗：按目标 L/100km 反推加油量，制造真实感
+  let odo=31200, date=addDays(today(),-262);
+  const targets=[[7.4,0.5],[7.9,0.6],[7.2,0.4],[8.4,0.7],[7.6,0.5],[7.1,0.3],[7.8,0.4]];
+  const cap=d=>d>today()?today():d;
+  targets.forEach(([avg,jit],i)=>{
+    for(let n=0;n<3;n++){
+      const dist=Math.round(380+rnd()*260);
+      const cons=avg+(rnd()-.5)*jit*2;
+      const liters=round(dist*cons/100,2);
+      const price=round(7.55+rnd()*0.75,2);
+      odo+=dist;date=addDays(date,Math.round(10+rnd()*5));
+      state.fillups.push({id:uid('f-'),carId:car.id,type:'fuel',date:cap(date),odometer:odo,qty:liters,price,amount:round(liters*price),station:rnd()>.5?'中国石化':'中国石油',full:true,note:'',toLedger:true});
+    }
+    // 保养 / 停车 / 洗车
+    if(i===1||i===4)state.fillups.push({id:uid('f-'),carId:car.id,type:'service',date:cap(addDays(date,2)),odometer:odo,qty:0,price:0,amount:round(560+rnd()*420),station:'4S店',full:false,note:i===1?'机油机滤':'空调滤芯+机油',toLedger:true});
+    if(i%2===0)state.fillups.push({id:uid('f-'),carId:car.id,type:'parking',date:cap(date),odometer:odo,qty:0,price:0,amount:Math.round(20+rnd()*90),station:'公司停车',full:false,note:'',toLedger:true});
+    if(i===3)state.fillups.push({id:uid('f-'),carId:car.id,type:'insurance',date:cap(date),odometer:odo,qty:0,price:0,amount:4180,station:'人保',full:false,note:'交强险+商业险',toLedger:true});
+    if(i===5)state.fillups.push({id:uid('f-'),carId:car.id,type:'wash',date:cap(date),odometer:odo,qty:0,price:0,amount:Math.round(35+rnd()*35),station:'途虎',full:false,note:'',toLedger:true});
+  });
+  car.mileage=odo;
+  // 电车充电
+  let eo=18600,ed=addDays(today(),-232);
+  for(let i=0;i<11;i++){const dist=Math.round(280+rnd()*120);const kwh=round(dist*(13+rnd()*2.4)/100,2);eo+=dist;ed=addDays(ed,Math.round(9+rnd()*5));
+    state.fillups.push({id:uid('f-'),carId:ev.id,type:'charge',date:cap(ed),odometer:eo,qty:kwh,price:round(0.9+rnd()*0.8,2),amount:round(kwh*(0.9+rnd()*0.8)),station:rnd()>.6?'特来电':'家充',full:true,note:'',toLedger:true})}
+  ev.mileage=eo;
+  state.fillups.forEach(f=>{if(!f.toLedger)return;const car2=carById(f.carId);const catName=CAR_CAT_MAP[f.type]||'配件改装';let c=catByName(catName,'expense');if(!c){const p=catByName('养车用车','expense');c={id:uid('c-'),name:catName,icon:carTypeMeta(f.type)[2],type:'expense',parent:p?p.id:null};state.categories.push(c)}
+    const acc=state.accounts.find(a=>a.ledgerId===carLedgerOf(f.carId))||state.accounts[0];
+    const tx={id:uid('t-'),type:'expense',amount:round(f.amount),categoryId:c.id,accountId:acc.id,date:f.date,note:carNote(f),tags:['t-car'],ledgerId:carLedgerOf(f.carId),carId:f.carId,createdAt:Date.now()};
+    state.transactions.push(tx);f.linkTx=tx.id});
+  // 生活流水
+  const life=state.transactions;
+  const carTop=catByName('养车用车','expense');
+  const leaves=CI().filter(c=>c.parent&&c.type==='expense'&&c.parent!==carTop.id);
+  const accs=state.accounts.filter(a=>a.ledgerId==='l-life');
+  for(let d=168;d>=0;d--){
+    const date=addDays(today(),-d);
+    if(new Date(date+'T00:00:00').getDate()===10)life.push({id:uid('t-'),type:'income',amount:16800,categoryId:catByName('工资薪资','income').id,accountId:'a-bank',date,note:'工资',tags:[],ledgerId:'l-life',createdAt:Date.now()});
+    const n=Math.floor(rnd()*4);
+    for(let i=0;i<n;i++){
+      const c=leaves[Math.floor(rnd()*leaves.length)];
+      const base=c.weight||20;
+      let amt=Math.max(2,Math.round((base*(0.35+rnd()*1.5))*100)/100);
+      if(/房租房贷/.test(c.name)&&new Date(date+'T00:00:00').getDate()!==1)continue;
+      life.push({id:uid('t-'),type:'expense',amount:amt,categoryId:c.id,accountId:accs[Math.floor(rnd()*accs.length)].id,date,note:'',tags:rnd()>.8?['t-need']:[],ledgerId:'l-life',createdAt:Date.now()+i+d*10});
+    }
+  }
+  // 固定项
+  const monthSet=new Set(state.transactions.map(t=>t.date.slice(0,7)));
+  [...monthSet].forEach(mo=>{
+    const rent=catByName('房租房贷','expense');
+    if(rent)life.push({id:uid('t-'),type:'expense',amount:3200,categoryId:rent.id,accountId:'a-bank',date:mo+'-01',note:'房租',tags:['t-need'],ledgerId:'l-life',createdAt:Date.now()});
+    const util=catByName('水电燃气','expense');
+    if(util)life.push({id:uid('t-'),type:'expense',amount:Math.round(160+rnd()*140),categoryId:util.id,accountId:'a-pay',date:mo+'-05',note:'水电燃气',tags:[],ledgerId:'l-life',createdAt:Date.now()});
+  });
+  state.budgets={total:12000,cat:{}};
+  ['餐饮美食','购物消费','休闲娱乐','养车用车'].forEach(n=>{const c=catByName(n,'expense');if(c)state.budgets.cat[c.id]=[2600,1500,900,1400][['餐饮美食','购物消费','休闲娱乐','养车用车'].indexOf(n)]});
+  save();
+}
+
+/* ============ 事件总线 ============ */
+function render(){
+  applyTheme();renderTabs();
+  const pages={home:renderHome,add:renderAdd,car:renderCar,insight:renderInsight,mine:renderMine,search:renderSearch};
+  (pages[route.tab]||renderHome)();
+}
+document.addEventListener('click',e=>{
+  const go=e.target.closest('[data-go]');
+  if(go){
+    const t=go.dataset.go;
+    if(t==='budget'){openBudgets();return}
+    if(t==='add')addDraft=freshDraft();
+    route={tab:t};render();return;
+  }
+  const m=e.target.closest('[data-m]');
+  if(m){curMonth=m.dataset.m;render();return}
+  const f=e.target.closest('[data-f]');
+  if(f&&f.dataset.f!==undefined&&!f.closest('.sheet')){
+    filter.kind=f.dataset.f;filter.cat=null;
+    route.tab==='search'?renderSearch():renderHome();return;
+  }
+  const cl=e.target.closest('[data-clearcat]');if(cl){filter.cat=null;filter.kind='全部';renderHome();return}
+  if(e.target.closest('[data-carsheet]')){
+    sheet(`<div class="label">切换车辆</div>${state.cars.map(c=>{const s=carStats(c.id);return `<div class="tx" data-pickcar="${c.id}"><div class="ic">${esc(c.icon||'🚗')}</div><div style="flex:1"><b>${esc(c.name)}</b> <span class="muted small">${esc(c.plate||'')}</span><div class="small muted">${s.avg?s.avg+' L/100km · ':''}${money0(s.odo)} km · ${s.all.length} 条</div></div></div>`}).join('')}
+    <button class="btn pri" data-act="openCars" style="margin-top:8px">管理车辆档案</button>`,'🚗 我的车辆');return;
+  }
+  // 已有记录 → 编辑；顶栏「＋ 加油」→ 新增
+  const fr=e.target.closest('[data-fill]');
+  if(fr){fr.dataset.fill==='1'?openFill():openFill(fr.dataset.fill);return}
+  const tx=e.target.closest('[data-tx]');if(tx){openTx(tx.dataset.tx);return}
+  const th=e.target.closest('button[data-theme]');if(th){state.settings.theme=th.dataset.theme;save();applyTheme();renderMine();return}
+  const ac=e.target.closest('button[data-acc]');
+  if(ac&&route.tab==='mine'&&/^\d$/.test(ac.dataset.acc)){state.settings.accent=ACCENTS[+ac.dataset.acc];save();applyTheme();renderMine();return}
+  const act=e.target.closest('[data-act]');if(act){handleAct(act.dataset.act,act,e);return}
+  const menu=e.target.closest('[data-menu]');if(menu){const fn={'📒':openLedgers,'💳':openAccounts,'🏷️':openCats,'🎯':openBudgets,'🚗':openCars}[menu.dataset.menu];fn&&fn();return}
+  const io=e.target.closest('[data-io]');if(io){handleIO(io.dataset.io);return}
+  const wd=e.target.closest('[data-wdact]');if(wd){webdav(wd.dataset.wdact);return}
+  const k=e.target.closest('[data-k]');if(k){handleKey(k.dataset.k,k);return}
+  const ty=e.target.closest('[data-type]');if(ty){addDraft.type=ty.dataset.type;addDraft.categoryId=null;addDraft.subId=null;renderAdd();return}
+  const ct=e.target.closest('[data-cat]');if(ct){
+    if(addDraft.categoryId===ct.dataset.cat){addDraft.categoryId=null}else{addDraft.categoryId=ct.dataset.cat;addDraft.subId=null}
+    renderAdd();return}
+  const sb=e.target.closest('[data-sub]');if(sb){addDraft.subId=sb.dataset.sub;renderAdd();return}
+  const tg=e.target.closest('[data-tag]');if(tg){const id=tg.dataset.tag;const i=addDraft.tags.indexOf(id);i<0?addDraft.tags.push(id):addDraft.tags.splice(i,1);renderAdd();return}
+  const pk=e.target.closest('[data-pickledger]');if(pk){state.settings.ledgerId=pk.dataset.pickledger;curMonth=mkey(new Date());save();closeSheets();route.tab='home';render();return}
+  const pc=e.target.closest('[data-pickcar]');if(pc){state.settings.defaultCar=pc.dataset.pickcar;save();closeSheets();renderCar();return}
+  const ec=e.target.closest('[data-editcar]');if(ec){openCarEdit(ec.dataset.editcar);return}
+  const da=e.target.closest('[data-delacc]');if(da){confirmSheet('删除该账户？其流水会保留但会变成「未知账户」。',()=>{state.accounts=state.accounts.filter(a=>a.id!==da.dataset.delacc);save();closeSheets();openAccounts()});return}
+  const dc=e.target.closest('[data-delcat]');if(dc){confirmSheet('删除分类？其下子分类一起删除，相关流水保留。',()=>{const ids=[dc.dataset.delcat,...childCats(dc.dataset.delcat).map(k=>k.id)];state.categories=state.categories.filter(c=>!ids.includes(c.id));save();closeSheets();openCats()});return}
+  const as=e.target.closest('[data-addsub]');if(as){const s=sheet(`<div class="field"><span class="k">子分类名</span><input id="subn" placeholder="如：夜宵"><input id="subw" type="number" placeholder="频次" style="max-width:80px"></div><button class="btn pri" data-act="addsub" data-id="${as.dataset.addsub}" style="margin-top:12px">添加</button>`,'新增子分类');return}
+  const dt=e.target.closest('[data-deltag]');if(dt){state.tags=state.tags.filter(t=>t.id!==dt.dataset.deltag);save();closeSheets();openCats();return}
+  const rc=e.target.closest('[data-rcar]');if(rc){confirmSheet('删除车辆及其全部用车记录？',()=>{state.fillups=state.fillups.filter(f=>f.carId!==rc.dataset.rcar);state.transactions=state.transactions.filter(t=>t.carId!==rc.dataset.rcar);state.cars=state.cars.filter(c=>c.id!==rc.dataset.rcar);if(state.settings.defaultCar===rc.dataset.rcar)state.settings.defaultCar=state.cars[0]?.id||null;save();closeSheets();render()});return}
+});
+function handleAct(a,el,e){
+  if(a==='addledger'){
+    const n=$('#nlname').value.trim();if(!n)return toast('请输入账本名称');
+    state.ledgers.push({id:uid('l-'),name:n,icon:$('#nlicon').value});save();closeSheets();openLedgers();toast('已创建');return;
+  }
+  if(a==='addacc'){
+    const n=$('#an').value.trim();if(!n)return toast('请输入账户名称');
+    state.accounts.push({id:uid('a-'),name:n,type:$('#at').value,init:num($('#ai').value),ledgerId:$('#al').value,icon:'💼'});save();closeSheets();openAccounts();return;
+  }
+  if(a==='addcat'){
+    const n=$('#ncn').value.trim();if(!n)return toast('请输入分类名');
+    state.categories.push({id:uid('c-'),name:n,icon:$('#nci').value||'🧾',type:'expense',parent:null});save();closeSheets();openCats();return;
+  }
+  if(a==='addsub'){
+    const n=document.querySelector('#subn')?document.querySelector('#subn').value.trim():'';if(!n)return toast('请输入名称');
+    state.categories.push({id:uid('c-'),name:n,type:'expense',parent:el.dataset.id,icon:''});save();closeSheets();openCats();return;
+  }
+  if(a==='addtag'){const s=sheet(`<div class="field"><span class="k">标签名</span><input id="tn" placeholder="如：旅行"><input id="tc" type="color" value="#4b7bec" style="max-width:56px;height:34px"></div><button class="btn pri" style="margin-top:12px" data-act="savetag">保存标签</button>`,'新标签');return}
+  if(a==='savetag'){const n=document.querySelector('#tn').value.trim();if(!n)return toast('请输入标签名');state.tags.push({id:uid('t-'),name:n,color:document.querySelector('#tc').value});save();closeSheets();openCats();return}
+  if(a==='savebudget'){state.budgets.total=num($('#bt').value);state.budgets.cat={};document.querySelectorAll('[data-bcat]').forEach(i=>{if(num(i.value)>0)state.budgets.cat[i.dataset.bcat]=num(i.value)});save();closeSheets();render();toast('预算已保存');return}
+  if(a==='addcar'){const c=readCarForm();if(!c.name)return toast('给车起个名字吧');state.cars.push(c);state.settings.defaultCar=c.id;save();closeSheets();render();toast('车辆已添加 🚗');return}
+  if(a==='editcar'){const c=carById(el.dataset.id);Object.assign(c,readCarForm());save();closeSheets();render();toast('已更新');return}
+  if(a==='openCars'){closeSheets();openCars();return}
+  if(a==='savetx'){
+    const t=state.transactions.find(x=>x.id===el.dataset.id);if(!t)return;
+    t.amount=num(document.querySelector('[data-e="amount"]').value);t.date=document.querySelector('[data-e="date"]').value;t.note=document.querySelector('[data-e="note"]').value;t.accountId=document.querySelector('[data-acc="edit"]').value;
+    save();closeSheets();render();toast('已保存');return;
+  }
+  if(a==='deltx'){confirmSheet('删除这笔流水？',()=>{state.transactions=state.transactions.filter(x=>x.id!==el.dataset.id);save();closeSheets();render();toast('已删除')});return}
+  if(a==='copytx'){const t=state.transactions.find(x=>x.id===el.dataset.id);addDraft=freshDraft();Object.assign(addDraft,{type:t.type,amount:String(t.amount),categoryId:t.categoryId,subId:null,accountId:t.accountId,date:today(),note:t.note,tags:[...t.tags||[]]});closeSheets();route.tab='add';render();toast('已复制到记一笔');return}
+}
+function readCarForm(){
+  const o={};document.querySelectorAll('[data-car]').forEach(i=>{o[i.dataset.car]=i.type==='number'?num(i.value):i.value.trim()});
+  if(!o.id)o.id=uid('car-');
+  if(!o.icon)o.icon='🚗';
+  if(!o.ledgerId)o.ledgerId='l-car';
+  return o;
+}
+function handleKey(k,btn){
+  const d=addDraft||(addDraft=freshDraft());
+  if(k==='savefill')return;              // 用车表单自行处理
+  if(k==='save'){
+    if(!num(d.amount))return toast('请输入金额');
+    if(d.type!=='transfer'&&!d.categoryId)return toast('选个分类');
+    const tx={id:uid('t-'),type:d.type,amount:round(num(d.amount)),
+      categoryId:d.subId||d.categoryId,accountId:d.accountId,toAccountId:d.toAccountId,date:d.date,note:d.note.trim(),tags:d.tags,ledgerId:d.ledgerId,createdAt:Date.now()};
+    if(!catById(tx.categoryId)&&d.type!=='transfer')tx.categoryId=(CI().find(c=>!c.parent&&c.type===d.type)||{}).id;
+    state.transactions.push(tx);save();toast('已记录 ✓');
+    curMonth=mkey(tx.date);addDraft=freshDraft();addDraft.categoryId=d.categoryId;addDraft.accountId=d.accountId;
+    route.tab='home';render();return;
+  }
+  if(k==='car'){openFill();return}
+  if(k==='quick'){sheet(`<div class="label">快速模板</div>${[['午餐 25','🍜'],['咖啡 22','☕'],['加油 300','⛽'],['打车 32','🚕'],['买菜 60','🥬'],['停车 15','🅿️']].map(x=>`<div class="tx" data-q="${x[1]}|${x[0].split(' ')[0]}|${x[0].split(' ')[1]}"><div class="ic">${x[1]}</div><div style="flex:1">${esc(x[0])}</div><span class="pill">＋</span></div>`).join('')}`,'速记');return}
+  if(k==='again'){state.transactions.push({...state.transactions[state.transactions.length-1],id:uid('t-'),date:today(),createdAt:Date.now()});save();toast('已再记一笔');return}
+  if(!/^[0-9.]$/.test(k)&&k!=='⌫')return;   // 未知按键不重绘
+  if(k==='⌫')d.amount=d.amount.slice(0,-1);
+  else if(k==='.'){if(!d.amount.includes('.'))d.amount=(d.amount||'0')+'.'}
+  else if(/^[0-9]$/.test(k)){const dec=d.amount.split('.')[1];if(dec&&dec.length>=2)return;d.amount=(d.amount+k).replace(/^0(?=\d)/,'')}
+  renderAdd();
+}
+// 速记点击（委托，因为 sheet 动态生成）
+document.addEventListener('click',e=>{
+  const q=e.target.closest('[data-q]');if(q){const[ic,name,amt]=q.dataset.q.split('|');const c=CI().find(x=>x.name===name||x.name.includes(name));addDraft=addDraft||freshDraft();addDraft.amount=amt;if(c)addDraft.categoryId=c.parent||c.id;closeSheets();route.tab='add';render();toast('已填入，可微调金额');return}
+  const inEl=e.target.closest('[data-wd]');
+  if(inEl&&inEl.tagName!=='INPUT')return;
+});
+/* 文件选择：统一在这里处理，避免重复绑定 */
+document.addEventListener('change',e=>{
+  if(e.target.id!=='fin'||!e.target.files||!e.target.files[0])return;
+  const file=e.target.files[0], mode=e.target.dataset.mode||'json';
+  e.target.dataset.mode='';
+  if(mode==='csv'){const s=document.querySelector('#csvprev');if(s)importCSV(file,s.closest('.sheet'));else importJSON(file)}
+  else importJSON(file);
+});
+document.addEventListener('input',e=>{
+  const i=e.target;
+  if(i.dataset.in){
+    if(i.dataset.in==='q'){filter.q=i.value;const box=document.querySelector('#view .card:last-child');if(box)box.innerHTML=searchResults();return}
+    addDraft&&(addDraft[i.dataset.in]=i.value);
+    if(i.dataset.in==='date')renderAdd();
+    return;
+  }
+  if(i.dataset.acc&&i.dataset.acc!=='edit'&&i.dataset.acc!=='import'){addDraft[i.dataset.acc==='from'?'accountId':i.dataset.acc==='to'?'toAccountId':'accountId']=i.value;return}
+  if(i.dataset.car){return}
+  if(i.dataset.wd){state.settings.webdav[i.dataset.wd]=i.value;save();return}
+});
+function handleIO(a){
+  if(a==='export')exportJSON();
+  if(a==='csv')exportCSV();
+  if(a==='csvin')fillTemplate();
+  if(a==='import'){const f=$('#fin');if(!f)return toast('请先回到「我的」页面');f.value='';f.dataset.mode='json';f.click()}
+  if(a==='demo'){confirmSheet('载入示例数据会追加约 700 条流水和 60 条用车记录，便于预览图表效果。',()=>{seedDemo(true);render();toast('示例数据已载入')})}
+  if(a==='wipe'){confirmSheet('清空所有本地数据（建议先导出一份 JSON 备份）。',()=>{state=blank();save();applyTheme();route.tab='home';render();toast('已清空')})}
+}
+
+/* ============ 启动 ============ */
+(async function boot(){
+  const had=await load();
+  applyTheme();
+  if(!had){seedDemo()}
+  curMonth=mkey(new Date());
+  route={tab:'home'};
+  render();
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>

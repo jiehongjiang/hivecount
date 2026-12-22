@@ -1,0 +1,21 @@
+services:
+  # 记账应用本体（纯静态）
+  app:
+    build: .
+    ports: ["8080:80"]
+    restart: unless-stopped
+
+  # 可选：自带 WebDAV 备份端，供「我的 → 同步与备份」填写
+  # 注意：浏览器直连需在 Apache 里加 Header set Access-Control-Allow-Origin（见 README 已知边界）
+  # 应用里填：http://<NAS_IP>:8081/dav   账号/密码见下方环境变量
+  webdav:
+    image: bytemark/webdav:2.4
+    restart: unless-stopped
+    ports: ["8081:80"]
+    environment:
+      AUTH_TYPE: Basic
+      AUTH_USER: hive
+      AUTH_PASSWORD: change-me-please
+      ALIASES: /dav=/srv/dav
+    volumes:
+      - ./dav-data:/srv/dav
