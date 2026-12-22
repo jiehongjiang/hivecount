@@ -762,7 +762,14 @@ function saveFill(rec,editing){
     }
     const car=carById(rec.carId);if(car&&num(rec.odometer)>num(car.mileage))car.mileage=num(rec.odometer);
   }
-  save();render();toast(editing?'已更新':'已记录 ✓');
+  // 合理性提示：里程或油量填错时，满箱法会算出离谱数字
+  if((rec.type==='fuel'||rec.type==='charge')&&rec.full!==false){
+    const st=carStats(rec.carId);const leg=st&&st.legs.slice(-1)[0];
+    if(leg&&leg.b.id===rec.id&&(leg.per100<1||leg.per100>40))
+      toast(`⚠️ 算出 ${leg.per100} ${leg.unit}/100km（区间 ${leg.dist} km），里程或油量可能填错了`);
+    else toast(editing?'已更新':'已记录 ✓');
+  }else toast(editing?'已更新':'已记录 ✓');
+  save();render();
 }
 function carNote(f){const[,n]=carTypeMeta(f.type);return [n,f.station,f.note].filter(Boolean).join(' ')}
 function carLedgerOf(carId){const c=carById(carId);return (c&&c.ledgerId)||'l-car'}
